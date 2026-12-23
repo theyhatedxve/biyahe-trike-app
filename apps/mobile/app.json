@@ -1,0 +1,33 @@
+{
+  "expo": {
+    "name": "Biyahe",
+    "slug": "biyahe-trike-booking",
+    "scheme": "biyahe",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "icon": "../../assets/biyahe/png/app-icon.png",
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-location",
+      "@maplibre/maplibre-react-native",
+      "./plugins/withWindowsCmake"
+    ],
+    "android": {
+      "package": "com.biyahe.trike",
+      "permissions": ["ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION"]
+    },
+    "ios": {
+      "bundleIdentifier": "com.biyahe.trike",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "Use your location to choose your pickup point."
+      }
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "favicon": "../../assets/biyahe/png/app-icon.png"
+    }
+  }
+}

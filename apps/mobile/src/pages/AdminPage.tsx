@@ -1,0 +1,150 @@
+import { useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { router } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+import { useQuery } from '@tanstack/react-query';
+import type { DriverProfile } from '@biyahe/shared';
+import { Screen } from '../components/Screen';
+import { PlateBadge, StatusBadge } from '../components/Badges';
+import { Button, Notice } from '../components/Controls';
+import { DriverReview } from '../components/DriverReview';
+import { api } from '../data/api';
+import { colors, ui } from '../theme/tokens';
+
+export default function AdminPage() {
+  const [selected, setSelected] = useState<string | null>(null);
+  const [offset, setOffset] = useState(0);
+
+  const queue = useQuery({
+    queryKey: ['pending-drivers', offset],
+    queryFn: () => api<DriverProfile[]>(`/admin/drivers/pending?limit=20&offset=${offset}`),
+  });
+
+  const pendingCount = queue.data?.length ?? 0;
+
+  return (
+    <Screen title="TODA ADMIN">
+      <View style={styles.headerRow}>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={ui.title}>{selected ? 'Review Driver' : 'Driver Approvals'}</Text>
+          <Text style={ui.caption}>Calbayog TODA Admin</Text>
+        </View>
+        {!selected && (
+          <StatusBadge
+            tone={pendingCount > 0 ? 'warning' : 'success'}
+            label={`${pendingCount} pending`}
+          />
+        )}
+      </View>
+
+      {selected ? (
+        <DriverReview key={selected} id={selected} onClose={() => setSelected(null)} />
+      ) : (
+        <>
+          {queue.isPending && <Text style={ui.body}>Loading the review queue…</Text>}
+          <Notice message={queue.error?.message} />
+
+          {queue.data?.length === 0 && (
+            <View style={[ui.card, { paddingVertical: 28 }]}>
+              <Ionicons name="checkmark-done-outline" size={32} color={colors.primary} />
+              <Text style={ui.heading}>All caught up</Text>
+              <Text style={ui.body}>
+                No pending applications on this page. New submissions will appear here.
+              </Text>
+            </View>
+          )}
+
+          <View style={{ gap: 14 }}>
+            {queue.data?.map((driver) => (
+              <Pressable
+                key={driver.userId}
+                accessibilityRole="button"
+                accessibilityLabel={`Review ${driver.fullName}, ${driver.plateNumber}`}
+                onPress={() => setSelected(driver.userId)}
+                style={({ pressed }) => [styles.card, pressed && { opacity: 0.85 }]}
+              >
+                <View style={styles.cardTop}>
+                  <View style={{ flex: 1, gap: 3 }}>
+                    <Text style={styles.driverName}>{driver.fullName}</Text>
+                    <Text style={styles.zone}>{driver.todaZone}</Text>
+                  </View>
+                  <PlateBadge plate={driver.plateNumber} />
+                </View>
+                <View style={styles.cardBottom}>
+                  <Text style={styles.reviewLink}>Tap to review credentials</Text>
+                  <Ionicons name="chevron-forward" size={16} color={colors.primary} />
+                </View>
+              </Pressable>
+            ))}
+          </View>
+
+          <View style={ui.row}>
+            <View style={{ flex: 1 }}>
+              <Button
+                title="Previous"
+                secondary
+                disabled={offset === 0 || queue.isFetching}
+                onPress={() => setOffset(Math.max(0, offset - 20))}
+              />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Button
+                title="Next"
+                secondary
+                disabled={!queue.data || queue.data.length < 20 || queue.isFetching}
+                onPress={() => setOffset(offset + 20)}
+              />
+            </View>
+          </View>
+        </>
+      )}
+
+      <Button
+        title="Refresh queue"
+        secondary
+        loading={queue.isFetching}
+        onPress={() => {
+          void queue.refetch();
+        }}
+      />
+      <Button title="Account & Sign out" secondary onPress={() => router.push('/profile')} />
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  card: {
+    backgroundColor: colors.surface,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: colors.line,
+    padding: 18,
+    gap: 12,
+    shadowColor: '#0F1729',
+    shadowOpacity: 0.04,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 1,
+  },
+  cardTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  driverName: { fontSize: 16, fontWeight: '700', color: colors.ink },
+  zone: { fontSize: 12, color: colors.muted },
+  cardBottom: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingTop: 4,
+  },
+  reviewLink: { fontSize: 12, fontWeight: '600', color: colors.primary },
+});

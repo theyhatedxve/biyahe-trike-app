@@ -1,0 +1,183 @@
+import { useEffect, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import { Redirect, router } from 'expo-router';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import type { Discount, User } from '@biyahe/shared';
+import { Screen } from '../components/Screen';
+import { BottomTabBar } from '../components/BottomTabBar';
+import { Button, Choice, Field, Notice } from '../components/Controls';
+import { api } from '../data/api';
+import { queryClient } from '../data/query';
+import { clearTrip } from '../data/tripCache';
+import { useAuth } from '../store/auth';
+import { colors, ui } from '../theme/tokens';
+
+const initials = (name: string) =>
+  name
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? '')
+    .join('') || 'B';
+
+export default function ProfilePage() {
+  const session = useAuth((state) => state.session);
+  const [name, setName] = useState(session?.user.fullName || '');
+  const [discount, setDiscount] = useState<Discount>(session?.user.discountType || 'none');
+
+  const profile = useQuery({
+    queryKey: ['profile', session?.user.id],
+    queryFn: () => api<User>('/users/me'),
+    enabled: !!session,
+  });
+
+  useEffect(() => {
+    if (profile.data) {
+      setName(profile.data.fullName);
+      setDiscount(profile.data.discountType);
+    }
+  }, [profile.data]);
+
+  const save = useMutation({
+    mutationFn: () => api<User>('/users/me', 'PATCH', { fullName: name, discountType: discount }),
+    onSuccess: async (user) => {
+      const current = useAuth.getState().session;
+      if (current) await useAuth.getState().setSession({ ...current, user });
+      queryClient.setQueryData(['profile', user.id], user);
+    },
+  });
+
+  const logout = useMutation({
+    mutationFn: async () => {
+      await api('/auth/logout', 'POST', { refreshToken: useAuth.getState().session?.refreshToken });
+      if (session) await clearTrip(session.user.id);
+      await useAuth.getState().setSession(null);
+      queryClient.clear();
+      router.replace('/(auth)/welcome');
+    },
+  });
+
+  if (!session) return <Redirect href="/(auth)/login" />;
+  const isPassenger = session.user.role === 'passenger';
+
+  const footer =
+    session.user.role !== 'admin' ? (
+      <BottomTabBar
+        items={[
+          {
+            key: 'ride',
+            label: isPassenger ? 'Ride' : 'Drive',
+            onPress: () => router.replace('/'),
+          },
+          { key: 'history', label: 'History', onPress: () => router.replace('/history') },
+          { key: 'profile', label: 'Profile', active: true, onPress: () => {} },
+        ]}
+      />
+    ) : undefined;
+
+  return (
+    <Screen back title="PROFILE" footer={footer}>
+      <View style={styles.identity}>
+        <View style={styles.avatar}>
+          <Text style={styles.avatarText}>{initials(name || session.user.fullName)}</Text>
+        </View>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={styles.name}>{name || session.user.fullName}</Text>
+          <Text style={styles.email}>{session.user.email}</Text>
+        </View>
+      </View>
+
+      <Notice message={profile.error?.message} />
+
+      <View style={ui.card}>
+        <Field
+          label="Full name"
+          value={name}
+          onChangeText={(value) => {
+            setName(value);
+            save.reset();
+          }}
+        />
+        {profile.data?.phone ? (
+          <>
+            <View style={ui.divider} />
+            <View style={styles.infoRow}>
+              <Text style={styles.infoLabel}>Mobile number</Text>
+              <Text style={styles.infoValue}>{profile.data.phone}</Text>
+            </View>
+          </>
+        ) : null}
+        <View style={ui.divider} />
+        <View style={styles.infoRow}>
+          <Text style={styles.infoLabel}>Account role</Text>
+          <Text style={styles.infoValue}>
+            {session.user.role.charAt(0).toUpperCase() + session.user.role.slice(1)}
+          </Text>
+        </View>
+      </View>
+
+      {isPassenger && (
+        <View style={{ gap: 8 }}>
+          <Text style={styles.sectionLabel}>Default discount</Text>
+          <Choice
+            value={discount}
+            onChange={(value) => {
+              setDiscount(value);
+              save.reset();
+            }}
+            options={[
+              { value: 'none', label: 'None' },
+              { value: 'student', label: 'Student' },
+              { value: 'pwd', label: 'PWD' },
+              { value: 'senior', label: 'Senior' },
+            ]}
+          />
+        </View>
+      )}
+
+      <Notice message={save.error?.message || logout.error?.message} />
+      {save.isSuccess && (
+        <Text accessibilityRole="status" style={styles.saved}>
+          Your profile has been saved.
+        </Text>
+      )}
+
+      <Button title="Save changes" loading={save.isPending} onPress={() => save.mutate()} />
+
+      <Button
+        title="Log out"
+        variant="danger"
+        loading={logout.isPending}
+        onPress={() => logout.mutate()}
+      />
+
+      <Text style={styles.version}>Biyahe v0.1.0 · Calbayog City</Text>
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  identity: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  avatar: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarText: { fontSize: 18, fontWeight: '700', color: colors.surface },
+  name: { fontSize: 22, fontWeight: '800', letterSpacing: -0.3, color: colors.ink },
+  email: { fontSize: 13, color: colors.muted },
+  infoRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    minHeight: 32,
+  },
+  infoLabel: { fontSize: 14, fontWeight: '600', color: colors.ink },
+  infoValue: { fontSize: 13, fontWeight: '600', color: colors.primary },
+  sectionLabel: { fontSize: 13, fontWeight: '600', color: colors.muted },
+  saved: { color: colors.success, fontWeight: '600', fontSize: 13 },
+  version: { textAlign: 'center', fontSize: 12, color: colors.subtle, marginTop: 8 },
+});
