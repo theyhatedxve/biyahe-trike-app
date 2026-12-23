@@ -46,33 +46,23 @@ export function TripSafetyCard({
   return (
     <View style={styles.card}>
       <View style={styles.driverRow}>
-        <View style={{ flex: 1, gap: 4 }}>
+        <View style={{ flex: 1, gap: 3 }}>
           <Text style={styles.driverName}>{trip.driverName || 'Finding your driver'}</Text>
           <Text style={styles.verified}>Calbayog TODA · Verified</Text>
         </View>
         {trip.plateNumber ? <PlateBadge plate={trip.plateNumber} /> : null}
       </View>
 
-      <View style={styles.metrics}>
-        <View style={styles.metricBox}>
-          <Text style={styles.metricLabel}>Exact takeoff</Text>
-          <Text style={[styles.metricValue, ui.tabular]}>{takeoffTime(trip.takeoffAt)}</Text>
-        </View>
+      <View style={styles.metaRow}>
+        <Text style={styles.metaText}>
+          Takeoff: <Text style={[styles.metaStrong, ui.tabular]}>{takeoffTime(trip.takeoffAt)}</Text>
+        </Text>
         {'estimatedFarePhp' in trip ? (
-          <View style={styles.metricBox}>
-            <Text style={styles.metricLabel}>Cash fare</Text>
-            <Text style={[styles.metricValue, ui.tabular]}>
-              ₱{trip.finalFarePhp ?? trip.estimatedFarePhp}
-            </Text>
-          </View>
+          <Text style={[styles.fareText, ui.tabular]}>
+            ₱{trip.finalFarePhp ?? trip.estimatedFarePhp}
+          </Text>
         ) : null}
       </View>
-
-      {'pickup' in trip && 'dropoff' in trip ? (
-        <Text style={styles.route} numberOfLines={1}>
-          {trip.pickup.label} → {trip.dropoff.label}
-        </Text>
-      ) : null}
 
       {canShare && (
         <Button
@@ -90,12 +80,12 @@ export function TripSafetyCard({
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: colors.surface,
-    borderRadius: 20,
+    backgroundColor: colors.background,
+    borderRadius: 16,
     borderWidth: 1,
     borderColor: colors.line,
-    padding: 18,
-    gap: 14,
+    padding: 16,
+    gap: 12,
   },
   driverRow: {
     flexDirection: 'row',
@@ -103,25 +93,14 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 12,
   },
-  driverName: {
-    fontSize: 20,
-    fontWeight: '800',
-    letterSpacing: -0.3,
-    color: colors.ink,
+  driverName: { fontSize: 18, fontWeight: '800', letterSpacing: -0.3, color: colors.ink },
+  verified: { fontSize: 12, fontWeight: '600', color: colors.success },
+  metaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
-  verified: { fontSize: 13, fontWeight: '600', color: colors.success },
-  metrics: { flexDirection: 'row', gap: 12 },
-  metricBox: {
-    flex: 1,
-    backgroundColor: colors.background,
-    borderWidth: 1,
-    borderColor: colors.line,
-    borderRadius: 14,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    gap: 4,
-  },
-  metricLabel: { fontSize: 12, fontWeight: '500', color: colors.subtle },
-  metricValue: { fontSize: 18, fontWeight: '700', color: colors.ink },
-  route: { fontSize: 13, fontWeight: '500', color: colors.muted },
+  metaText: { fontSize: 13, color: colors.muted },
+  metaStrong: { fontWeight: '700', color: colors.ink },
+  fareText: { fontSize: 22, fontWeight: '800', color: colors.primary },
 });
