@@ -5,14 +5,19 @@ import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import type { DriverProfile } from '@biyahe/shared';
 import { Screen } from '../components/Screen';
+import { BottomTabBar } from '../components/BottomTabBar';
 import { PlateBadge, StatusBadge } from '../components/Badges';
 import { Button, Notice } from '../components/Controls';
 import { AdminCreateDriver } from '../components/AdminCreateDriver';
+import { AdminFareRules } from '../components/AdminFareRules';
 import { DriverReview } from '../components/DriverReview';
 import { api } from '../data/api';
 import { colors, ui } from '../theme/tokens';
 
+type AdminTab = 'approvals' | 'fares';
+
 export default function AdminPage() {
+  const [tab, setTab] = useState<AdminTab>('approvals');
   const [selected, setSelected] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [offset, setOffset] = useState(0);
@@ -24,16 +29,56 @@ export default function AdminPage() {
 
   const pendingCount = queue.data?.length ?? 0;
 
+  const footer = (
+    <BottomTabBar
+      items={[
+        {
+          key: 'approvals',
+          label: 'Approvals',
+          active: tab === 'approvals',
+          onPress: () => {
+            setTab('approvals');
+            setSelected(null);
+            setCreating(false);
+          },
+        },
+        {
+          key: 'fares',
+          label: 'Fare Rules',
+          active: tab === 'fares',
+          onPress: () => {
+            setTab('fares');
+            setSelected(null);
+            setCreating(false);
+          },
+        },
+        { key: 'profile', label: 'Profile', onPress: () => router.push('/profile') },
+      ]}
+    />
+  );
+
+  const title =
+    tab === 'fares'
+      ? 'Calbayog Fare Rules'
+      : creating
+        ? 'Create Driver'
+        : selected
+          ? 'Review Driver'
+          : 'Driver Approvals';
+
+  const subtitle =
+    tab === 'fares'
+      ? 'Active CBY matrix used for all server-side estimates.'
+      : 'Calbayog TODA Admin';
+
   return (
-    <Screen title="TODA ADMIN">
+    <Screen title="TODA ADMIN" footer={footer}>
       <View style={styles.headerRow}>
-        <View style={{ flex: 1, gap: 2 }}>
-          <Text style={ui.title}>
-            {creating ? 'Create Driver' : selected ? 'Review Driver' : 'Driver Approvals'}
-          </Text>
-          <Text style={ui.caption}>Calbayog TODA Admin</Text>
+        <View style={{ flex: 1, gap: 4 }}>
+          <Text style={ui.title}>{title}</Text>
+          <Text style={ui.caption}>{subtitle}</Text>
         </View>
-        {!selected && !creating && (
+        {tab === 'approvals' && !selected && !creating && (
           <StatusBadge
             tone={pendingCount > 0 ? 'warning' : 'success'}
             label={`${pendingCount} pending`}
@@ -41,7 +86,9 @@ export default function AdminPage() {
         )}
       </View>
 
-      {creating ? (
+      {tab === 'fares' ? (
+        <AdminFareRules />
+      ) : creating ? (
         <AdminCreateDriver onClose={() => setCreating(false)} />
       ) : selected ? (
         <DriverReview key={selected} id={selected} onClose={() => setSelected(null)} />
@@ -114,7 +161,6 @@ export default function AdminPage() {
               void queue.refetch();
             }}
           />
-          <Button title="Account & Sign out" secondary onPress={() => router.push('/profile')} />
         </>
       )}
     </Screen>

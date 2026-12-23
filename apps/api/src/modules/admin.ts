@@ -1,9 +1,10 @@
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
-import { adminCreateDriverSchema, verificationSchema } from '@biyahe/shared';
+import { adminCreateDriverSchema, fareRulesSchema, verificationSchema } from '@biyahe/shared';
 import { pool, transaction } from '../db/pool.js';
 import { decryptField, encryptField, hashPassword, normalizePhone, phoneIndex } from '../lib/crypto.js';
+import { activeTariff } from '../lib/fareQuote.js';
 import { allowRoles, type ApiEnv } from '../middleware/security.js';
 import { driverView } from './drivers.js';
 
@@ -111,4 +112,30 @@ admin.patch('/drivers/:id/verify', async (c) => {
       return driverView(result.rows[0]);
     }),
   );
+});
+admin.get('/fare-rules', async (c) => {
+  const tariff = await activeTariff();
+  return c.json(tariff.config);
+});
+admin.patch('/fare-rules', async (c) => {
+  const body = fareRulesSchema.parse(await c.req.json());
+  const updated = await transaction(async (client) => {
+    await client.query("UPDATE fare_configs SET is_active=false WHERE city_code='CBY' AND is_active");
+    const result = await client.query(
+      `INSERT INTO fare_configs(
+        city_code,base_fare_php,base_distance_km,per_km_php,
+        student_discount_pct,pwd_senior_discount_pct,is_active
+      ) VALUES('CBY',$1,$2,$3,$4,$4,true) RETURNING *`,
+      [body.baseFarePhp, body.baseDistanceKm, body.perKmPhp, body.discountPct],
+    );
+    return result.rows[0];
+  });
+  return c.json({
+    baseFarePhp: Number(updated.base_fare_php),
+    baseDistanceKm: Number(updated.base_distance_km),
+    perKmPhp: Number(updated.per_km_php),
+    studentDiscountPct: Number(updated.student_discount_pct),
+    pwdSeniorDiscountPct: Number(updated.pwd_senior_discount_pct),
+    provisional: Boolean(updated.is_provisional),
+  });
 });

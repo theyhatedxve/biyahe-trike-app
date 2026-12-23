@@ -64,6 +64,12 @@ export const verificationSchema = z
   });
 export const availabilitySchema = z.object({ isOnline: z.boolean() });
 export const locationSchema = pointSchema.omit({ label: true });
+export const fareRulesSchema = z.object({
+  baseFarePhp: z.coerce.number().min(5).max(500),
+  baseDistanceKm: z.coerce.number().min(0.5).max(20),
+  perKmPhp: z.coerce.number().min(1).max(200),
+  discountPct: z.coerce.number().min(0).max(50),
+});
 export type Discount = z.infer<typeof discountSchema>;
 export type Point = z.infer<typeof pointSchema>;
 export type Role = z.infer<typeof roleSchema>;
