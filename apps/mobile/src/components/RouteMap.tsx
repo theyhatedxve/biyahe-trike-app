@@ -1,17 +1,26 @@
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, TurboModuleRegistry, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import Constants, { ExecutionEnvironment } from 'expo-constants';
 import type { CameraRef } from '@maplibre/maplibre-react-native';
 import { type RouteMapProps, mapStyle } from './RouteMap.types';
 import { colors } from '../theme/tokens';
 
-const hasMapLibre = TurboModuleRegistry.get('MLRNCameraModule') != null;
+const isExpoGo = Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
+let MapLibre: typeof import('@maplibre/maplibre-react-native') | null = null;
+if (!isExpoGo) {
+  try {
+    MapLibre = require('@maplibre/maplibre-react-native');
+  } catch {
+    MapLibre = null;
+  }
+}
 
 export default function RouteMap({ pickup, dropoff, geometry, onPick }: RouteMapProps) {
   const camera = useRef<CameraRef>(null);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    if (!hasMapLibre) return;
+    if (!MapLibre) return;
     camera.current?.fitBounds(
       [
         Math.min(pickup.lng, dropoff.lng),
@@ -23,7 +32,7 @@ export default function RouteMap({ pickup, dropoff, geometry, onPick }: RouteMap
     );
   }, [pickup, dropoff]);
 
-  if (!hasMapLibre) {
+  if (!MapLibre) {
     return (
       <View style={styles.fallback}>
         <View style={styles.routeCard}>
@@ -42,13 +51,7 @@ export default function RouteMap({ pickup, dropoff, geometry, onPick }: RouteMap
     );
   }
 
-  const {
-    Map,
-    Camera,
-    Marker,
-    GeoJSONSource,
-    Layer,
-  } = require('@maplibre/maplibre-react-native') as typeof import('@maplibre/maplibre-react-native');
+  const { Map, Camera, Marker, GeoJSONSource, Layer } = MapLibre;
 
   return (
     <View style={{ flex: 1 }}>
