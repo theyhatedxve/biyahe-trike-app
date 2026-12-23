@@ -23,8 +23,7 @@ export default function WelcomePage() {
         <View style={styles.copy}>
           <Text style={styles.headline}>Ride across Calbayog with certainty.</Text>
           <Text style={styles.subtitle}>
-            Book verified tricycles with fair upfront fares. Sign in with your passenger, driver,
-            or TODA admin account.
+            Book verified tricycles with fair upfront fares around Calbayog.
           </Text>
         </View>
 

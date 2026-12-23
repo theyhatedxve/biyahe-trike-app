@@ -71,7 +71,7 @@ export default function AuthPage({ register = false }: { register?: boolean }) {
         <Text style={ui.body}>
           {register
             ? 'Takes less than a minute to start riding.'
-            : 'Sign in with your passenger, driver, or admin credentials.'}
+            : 'Enter your account details to continue.'}
         </Text>
       </View>
 
@@ -127,8 +127,7 @@ export default function AuthPage({ register = false }: { register?: boolean }) {
 
       {register && (
         <Text style={styles.privacy}>
-          Trike driver accounts are created and verified by TODA Admin. Your phone number is
-          encrypted.
+          Your phone number is encrypted and never shared publicly.
         </Text>
       )}
 
