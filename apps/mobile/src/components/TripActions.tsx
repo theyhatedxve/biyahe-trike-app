@@ -34,17 +34,23 @@ export function TripActions({ trip, offline }: { trip: Trip; offline: boolean })
     },
   });
   const driver = user?.id === trip.driverId;
+  const passenger = user?.id === trip.passengerId;
   const action = trip.status === 'matched' ? 'start' : 'complete';
+  const canConfirm =
+    (driver && ['matched', 'in_progress'].includes(trip.status)) ||
+    (passenger && trip.status === 'in_progress');
   return (
     <View style={{ gap: 16 }}>
       <Notice message={mutation.error?.message} />
-      {driver && ['matched', 'in_progress'].includes(trip.status) && (
+      {canConfirm && (
         <>
           {confirming && (
             <Text style={ui.body}>
               {action === 'start'
                 ? 'Confirm your passenger is aboard. This records the exact takeoff time.'
-                : `Confirm you have arrived. The cash fare is ₱${trip.estimatedFarePhp}.`}
+                : passenger
+                  ? `Confirm you have arrived at ${trip.dropoff.label}. Pay ₱${trip.estimatedFarePhp} cash to your driver.`
+                  : `Confirm you have arrived. The cash fare is ₱${trip.estimatedFarePhp}.`}
             </Text>
           )}
           <Button
@@ -52,10 +58,14 @@ export function TripActions({ trip, offline }: { trip: Trip; offline: boolean })
               confirming
                 ? action === 'start'
                   ? 'Passenger aboard · start trip'
-                  : 'Arrived · complete trip'
+                  : passenger
+                    ? 'Confirm arrival'
+                    : 'Arrived · complete trip'
                 : action === 'start'
                   ? 'Start trip'
-                  : 'Complete trip'
+                  : passenger
+                    ? 'I’ve arrived at destination'
+                    : 'Complete trip'
             }
             disabled={offline}
             loading={mutation.isPending}
@@ -63,7 +73,7 @@ export function TripActions({ trip, offline }: { trip: Trip; offline: boolean })
           />
           {confirming && (
             <Button
-              title="Go back"
+              title={passenger ? 'Not yet' : 'Go back'}
               secondary
               disabled={mutation.isPending}
               onPress={() => setConfirming(false)}

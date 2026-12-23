@@ -61,8 +61,16 @@ export async function transitionTrip(
     if (!participant) throw new HTTPException(404, { message: 'Trip not found.' });
     const next =
       action === 'start' ? 'in_progress' : action === 'complete' ? 'completed' : 'cancelled';
-    if (action !== 'cancel' && (user.role !== 'driver' || user.id !== trip.driver_id))
-      throw new HTTPException(403, { message: 'Only the assigned driver can update this trip.' });
+    if (action === 'start' && (user.role !== 'driver' || user.id !== trip.driver_id))
+      throw new HTTPException(403, { message: 'Only the assigned driver can start this trip.' });
+    if (
+      action === 'complete' &&
+      user.id !== trip.driver_id &&
+      user.id !== trip.passenger_id
+    )
+      throw new HTTPException(403, {
+        message: 'Only the driver or passenger on this trip can confirm arrival.',
+      });
     if (trip.status === next) return readTrip(id, client); // Safe retry after a lost response.
     if (
       (action === 'start' && trip.status !== 'matched') ||
