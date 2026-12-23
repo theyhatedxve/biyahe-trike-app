@@ -86,12 +86,13 @@ export default function ProfilePage() {
     session.user.role !== 'admin' ? (
       <BottomTabBar
         items={[
+          { key: 'history', label: 'History', onPress: () => router.replace('/history') },
           {
-            key: 'ride',
+            key: isPassenger ? 'ride' : 'drive',
             label: isPassenger ? 'Ride' : 'Drive',
+            featured: true,
             onPress: () => router.replace('/'),
           },
-          { key: 'history', label: 'History', onPress: () => router.replace('/history') },
           { key: 'profile', label: 'Profile', active: true, onPress: () => {} },
         ]}
       />

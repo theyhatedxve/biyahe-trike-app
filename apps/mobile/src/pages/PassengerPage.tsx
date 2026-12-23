@@ -132,8 +132,8 @@ export default function PassengerPage() {
 
       <BottomTabBar
         items={[
-          { key: 'ride', label: 'Ride', active: true, onPress: () => {} },
           { key: 'history', label: 'History', onPress: () => router.push('/history') },
+          { key: 'ride', label: 'Ride', active: true, featured: true, onPress: () => {} },
           {
             key: 'profile',
             label: 'Profile',

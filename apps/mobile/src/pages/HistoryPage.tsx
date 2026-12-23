@@ -35,8 +35,13 @@ export default function HistoryPage() {
   const footer = (
     <BottomTabBar
       items={[
-        { key: 'ride', label: isDriver ? 'Drive' : 'Ride', onPress: () => router.replace('/') },
         { key: 'history', label: 'History', active: true, onPress: () => {} },
+        {
+          key: isDriver ? 'drive' : 'ride',
+          label: isDriver ? 'Drive' : 'Ride',
+          featured: true,
+          onPress: () => router.replace('/'),
+        },
         { key: 'profile', label: 'Profile', onPress: () => router.replace('/profile') },
       ]}
     />

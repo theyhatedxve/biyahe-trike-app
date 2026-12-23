@@ -85,8 +85,8 @@ export default function DriverPage() {
   const footer = (
     <BottomTabBar
       items={[
-        { key: 'drive', label: 'Drive', active: true, onPress: () => {} },
         { key: 'history', label: 'History', onPress: () => router.push('/history') },
+        { key: 'drive', label: 'Drive', active: true, featured: true, onPress: () => {} },
         { key: 'profile', label: 'Profile', onPress: () => router.push('/profile') },
       ]}
     />
