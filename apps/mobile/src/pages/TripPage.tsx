@@ -108,13 +108,28 @@ export default function TripPage() {
           {trip.driverName && trip.status !== 'completed' && <TripSafetyCard trip={trip} />}
 
           {trip.status !== 'completed' && (
-            <View style={styles.mapWrap}>
-              <RouteMap
-                pickup={trip.pickup}
-                dropoff={trip.dropoff}
-                geometry={trip.geometry}
-                onPick={() => {}}
-              />
+            <View style={{ gap: 8 }}>
+              <View style={styles.mapWrap}>
+                <RouteMap
+                  pickup={trip.pickup}
+                  dropoff={trip.dropoff}
+                  geometry={trip.geometry}
+                  driverPath={trip.driverPath}
+                  onPick={() => {}}
+                />
+              </View>
+              {trip.driverPath && trip.driverPath.length >= 2 && (
+                <View style={styles.legend}>
+                  <View style={styles.legendItem}>
+                    <View style={[styles.swatch, { backgroundColor: colors.primary }]} />
+                    <Text style={ui.caption}>Planned route</Text>
+                  </View>
+                  <View style={styles.legendItem}>
+                    <View style={[styles.swatch, { backgroundColor: colors.amber }]} />
+                    <Text style={ui.caption}>Driver path ({trip.driverPath.length} pts)</Text>
+                  </View>
+                </View>
+              )}
             </View>
           )}
 
@@ -186,4 +201,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary,
   },
   mapWrap: { height: 220, borderRadius: 18, overflow: 'hidden' },
+  legend: { flexDirection: 'row', gap: 16, paddingHorizontal: 4 },
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  swatch: { width: 14, height: 4, borderRadius: 2 },
 });

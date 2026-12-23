@@ -40,6 +40,7 @@ export function tripView(row: Record<string, any>): Trip {
         [row.dropoff_lng, row.dropoff_lat],
       ],
     },
+    driverPath: Array.isArray(row.driver_path) ? row.driver_path : [],
   };
 }
 export async function readTrip(id: string, client: Pick<PoolClient, 'query'> = pool) {

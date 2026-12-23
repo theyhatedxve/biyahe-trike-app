@@ -66,5 +66,15 @@ drivers.patch('/location', async (c) => {
   );
   if (!result.rowCount)
     throw new HTTPException(403, { message: 'Your application must be approved first.' });
+  await pool.query(
+    `UPDATE trips SET driver_path = CASE
+      WHEN jsonb_array_length(driver_path) = 0
+        OR (driver_path->-1->>0)::float8 <> $2
+        OR (driver_path->-1->>1)::float8 <> $3
+      THEN driver_path || jsonb_build_array(jsonb_build_array($2::float8, $3::float8))
+      ELSE driver_path
+    END, updated_at=now() WHERE driver_id=$1 AND status='in_progress'`,
+    [c.get('user').id, body.lng, body.lat],
+  );
   return c.json({ ok: true });
 });

@@ -39,6 +39,7 @@ export type Trip = {
   cancelledAt: string | null;
   cancelReason: string | null;
   geometry: { type: 'LineString'; coordinates: number[][] };
+  driverPath?: number[][];
 };
 export type TripOffer = { trip: Trip; expiresAt: string };
 export type SharedTrip = {

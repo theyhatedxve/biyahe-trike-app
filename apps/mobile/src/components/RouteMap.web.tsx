@@ -4,7 +4,13 @@ import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { type RouteMapProps, mapStyle } from './RouteMap.types';
 
-export default function RouteMap({ pickup, dropoff, geometry, onPick }: RouteMapProps) {
+export default function RouteMap({
+  pickup,
+  dropoff,
+  geometry,
+  driverPath,
+  onPick,
+}: RouteMapProps) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
   const pick = useRef(onPick);
@@ -72,11 +78,29 @@ export default function RouteMap({ pickup, dropoff, geometry, onPick }: RouteMap
         paint: { 'line-color': '#0E7C66', 'line-width': 5 },
       });
     }
+    if (instance.getLayer('driver-line')) instance.removeLayer('driver-line');
+    if (instance.getSource('driver-path')) instance.removeSource('driver-path');
+    if (driverPath && driverPath.length >= 2) {
+      instance.addSource('driver-path', {
+        type: 'geojson',
+        data: {
+          type: 'Feature',
+          properties: {},
+          geometry: { type: 'LineString', coordinates: driverPath },
+        },
+      });
+      instance.addLayer({
+        id: 'driver-line',
+        source: 'driver-path',
+        type: 'line',
+        paint: { 'line-color': '#F59E0B', 'line-width': 4, 'line-dasharray': [2, 1.5] },
+      });
+    }
     return () => {
       a.remove();
       b.remove();
     };
-  }, [pickup, dropoff, geometry, loaded]);
+  }, [pickup, dropoff, geometry, driverPath, loaded]);
   return (
     <View style={{ flex: 1, backgroundColor: '#EAF0EB' }}>
       {createElement('div', {

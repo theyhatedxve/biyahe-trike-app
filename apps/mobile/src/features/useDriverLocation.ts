@@ -47,7 +47,7 @@ export function useDriverLocation() {
     void ping();
     const timer = setInterval(() => {
       void ping();
-    }, 30000);
+    }, 10000);
     const listener = AppState.addEventListener('change', (state) => {
       if (state === 'active') void ping();
     });

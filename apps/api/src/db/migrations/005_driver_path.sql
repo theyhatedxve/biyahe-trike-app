@@ -1,0 +1,1 @@
+ALTER TABLE trips ADD COLUMN IF NOT EXISTS driver_path JSONB NOT NULL DEFAULT '[]'::jsonb;
