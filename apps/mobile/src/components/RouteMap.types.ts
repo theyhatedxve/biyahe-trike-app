@@ -1,8 +1,9 @@
 import type { FareEstimate, Point } from '@biyahe/shared';
 
 export type RouteMapProps = {
-  pickup: Point;
-  dropoff: Point;
+  pickup?: Point;
+  dropoff?: Point;
+  center?: { lat: number; lng: number };
   geometry?: FareEstimate['geometry'];
   driverPath?: number[][];
   onPick: (point: Point) => void;

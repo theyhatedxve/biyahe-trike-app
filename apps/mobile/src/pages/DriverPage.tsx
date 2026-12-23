@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { landmarks, type DriverProfile } from '@biyahe/shared';
+import { type DriverProfile } from '@biyahe/shared';
 import RouteMap from '../components/RouteMap';
 import { Brand } from '../components/Screen';
 import { BottomTabBar } from '../components/BottomTabBar';
@@ -172,7 +172,7 @@ export default function DriverPage() {
         ) : (
           <>
             <View style={styles.map}>
-              <RouteMap pickup={landmarks[0]} dropoff={landmarks[1]} onPick={() => {}} />
+              <RouteMap onPick={() => {}} />
               <View style={styles.mapBadge}>
                 <StatusBadge
                   dot

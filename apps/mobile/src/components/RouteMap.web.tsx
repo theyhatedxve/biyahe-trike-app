@@ -47,19 +47,21 @@ export default function RouteMap({
   useEffect(() => {
     const instance = map.current;
     if (!instance || !loaded) return;
-    const a = new maplibregl.Marker({ color: '#095B4B' })
-      .setLngLat([pickup.lng, pickup.lat])
-      .addTo(instance);
-    const b = new maplibregl.Marker({ color: '#B45309' })
-      .setLngLat([dropoff.lng, dropoff.lat])
-      .addTo(instance);
-    instance.fitBounds(
-      [
-        [Math.min(pickup.lng, dropoff.lng), Math.min(pickup.lat, dropoff.lat)],
-        [Math.max(pickup.lng, dropoff.lng), Math.max(pickup.lat, dropoff.lat)],
-      ],
-      { padding: 65, duration: 0, maxZoom: 16 },
-    );
+    const a = pickup
+      ? new maplibregl.Marker({ color: '#095B4B' }).setLngLat([pickup.lng, pickup.lat]).addTo(instance)
+      : null;
+    const b = dropoff
+      ? new maplibregl.Marker({ color: '#B45309' }).setLngLat([dropoff.lng, dropoff.lat]).addTo(instance)
+      : null;
+    if (pickup && dropoff) {
+      instance.fitBounds(
+        [
+          [Math.min(pickup.lng, dropoff.lng), Math.min(pickup.lat, dropoff.lat)],
+          [Math.max(pickup.lng, dropoff.lng), Math.max(pickup.lat, dropoff.lat)],
+        ],
+        { padding: 65, duration: 0, maxZoom: 16 },
+      );
+    }
     if (instance.getLayer('route-line')) instance.removeLayer('route-line');
     if (instance.getSource('route')) instance.removeSource('route');
     if (geometry) {
@@ -97,8 +99,8 @@ export default function RouteMap({
       });
     }
     return () => {
-      a.remove();
-      b.remove();
+      a?.remove();
+      b?.remove();
     };
   }, [pickup, dropoff, geometry, driverPath, loaded]);
   return (

@@ -39,16 +39,27 @@ const buildHtml = (styleUrl: string) => `<!doctype html>
     const mk = (c, t) => { const e = document.createElement('div'); e.className = c; if (t) e.textContent = t; return e; };
     function apply(s) {
       pending = s; if (!loaded) return;
-      if (mA) mA.remove(); if (mB) mB.remove(); if (mD) { mD.remove(); mD = null; }
-      mA = new maplibregl.Marker({ element: mk('pin pin-a', 'A') }).setLngLat([s.pickup.lng, s.pickup.lat]).addTo(map);
-      mB = new maplibregl.Marker({ element: mk('pin pin-b', 'B') }).setLngLat([s.dropoff.lng, s.dropoff.lat]).addTo(map);
-      const pts = [[s.pickup.lng, s.pickup.lat], [s.dropoff.lng, s.dropoff.lat]];
+      if (mA) { mA.remove(); mA = null; } if (mB) { mB.remove(); mB = null; } if (mD) { mD.remove(); mD = null; }
+      const pts = [];
+      if (s.pickup) {
+        mA = new maplibregl.Marker({ element: mk('pin pin-a', 'A') }).setLngLat([s.pickup.lng, s.pickup.lat]).addTo(map);
+        pts.push([s.pickup.lng, s.pickup.lat]);
+      }
+      if (s.dropoff) {
+        mB = new maplibregl.Marker({ element: mk('pin pin-b', 'B') }).setLngLat([s.dropoff.lng, s.dropoff.lat]).addTo(map);
+        pts.push([s.dropoff.lng, s.dropoff.lat]);
+      }
       if (s.driverPath && s.driverPath.length > 0) {
         mD = new maplibregl.Marker({ element: mk('pin-d') }).setLngLat(s.driverPath[s.driverPath.length - 1]).addTo(map);
         pts.push(...s.driverPath);
       }
-      const lngs = pts.map(p => p[0]), lats = pts.map(p => p[1]);
-      map.fitBounds([[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]], { padding: 55, duration: 0, maxZoom: 16 });
+      if (pts.length >= 2) {
+        const lngs = pts.map(p => p[0]), lats = pts.map(p => p[1]);
+        map.fitBounds([[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]], { padding: 55, duration: 0, maxZoom: 16 });
+      } else if (s.center) {
+        map.setCenter([s.center.lng, s.center.lat]);
+        map.setZoom(14);
+      }
       if (map.getLayer('route-line')) map.removeLayer('route-line');
       if (map.getSource('route')) map.removeSource('route');
       if (s.geometry && s.geometry.coordinates && s.geometry.coordinates.length >= 2) {
@@ -69,18 +80,18 @@ const buildHtml = (styleUrl: string) => `<!doctype html>
 </body>
 </html>`;
 
-export default function RouteMap({ pickup, dropoff, geometry, driverPath, onPick }: RouteMapProps) {
+export default function RouteMap({ pickup, dropoff, center, geometry, driverPath, onPick }: RouteMapProps) {
   const webview = useRef<{ injectJavaScript?: (js: string) => void }>(null);
   const camera = useRef<CameraRef>(null);
   const html = useMemo(() => buildHtml(mapStyle), []);
-  const payload = JSON.stringify({ pickup, dropoff, geometry, driverPath });
+  const payload = JSON.stringify({ pickup, dropoff, center, geometry, driverPath });
 
   useEffect(() => {
     if (NativeWebView) {
       webview.current?.injectJavaScript?.(
         `window.__updateBiyaheMap && window.__updateBiyaheMap(${payload}); true;`,
       );
-    } else if (MapLibre) {
+    } else if (MapLibre && pickup && dropoff) {
       camera.current?.fitBounds(
         [
           Math.min(pickup.lng, dropoff.lng),
@@ -152,16 +163,20 @@ export default function RouteMap({ pickup, dropoff, geometry, driverPath, onPick
               <Layer id="driver-line" type="line" paint={{ 'line-color': colors.amber, 'line-width': 4 }} />
             </GeoJSONSource>
           )}
-          <Marker id="pickup" lngLat={[pickup.lng, pickup.lat]}>
-            <View style={{ padding: 9, borderRadius: 24, backgroundColor: colors.dark }}>
-              <Text style={{ color: 'white', fontWeight: '700' }}>A</Text>
-            </View>
-          </Marker>
-          <Marker id="dropoff" lngLat={[dropoff.lng, dropoff.lat]}>
-            <View style={{ padding: 9, borderRadius: 24, backgroundColor: colors.amber }}>
-              <Text style={{ color: colors.ink, fontWeight: '700' }}>B</Text>
-            </View>
-          </Marker>
+          {pickup && (
+            <Marker id="pickup" lngLat={[pickup.lng, pickup.lat]}>
+              <View style={{ padding: 9, borderRadius: 24, backgroundColor: colors.dark }}>
+                <Text style={{ color: 'white', fontWeight: '700' }}>A</Text>
+              </View>
+            </Marker>
+          )}
+          {dropoff && (
+            <Marker id="dropoff" lngLat={[dropoff.lng, dropoff.lat]}>
+              <View style={{ padding: 9, borderRadius: 24, backgroundColor: colors.amber }}>
+                <Text style={{ color: colors.ink, fontWeight: '700' }}>B</Text>
+              </View>
+            </Marker>
+          )}
         </Map>
       </View>
     );
