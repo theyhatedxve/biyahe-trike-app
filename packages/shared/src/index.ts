@@ -70,6 +70,10 @@ export const fareRulesSchema = z.object({
   perKmPhp: z.coerce.number().min(1).max(200),
   discountPct: z.coerce.number().min(0).max(50),
 });
+export const driverActionSchema = z.object({
+  action: z.enum(['suspend', 'ban', 'activate', 'remove', 'report_authority']),
+  reason: z.string().trim().min(5).max(300),
+});
 export type Discount = z.infer<typeof discountSchema>;
 export type Point = z.infer<typeof pointSchema>;
 export type Role = z.infer<typeof roleSchema>;
@@ -91,6 +95,7 @@ export type DriverProfile = {
   isOnline: boolean;
   rejectionReason: string | null;
 };
+export type ManagedDriver = DriverProfile & { email: string; isActive: boolean };
 export type DriverReview = DriverProfile & { licenseNo: string; govId: string };
 export type FareConfig = {
   baseFarePhp: number;

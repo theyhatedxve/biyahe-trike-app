@@ -9,12 +9,13 @@ import { BottomTabBar } from '../components/BottomTabBar';
 import { PlateBadge, StatusBadge } from '../components/Badges';
 import { Button, Notice } from '../components/Controls';
 import { AdminCreateDriver } from '../components/AdminCreateDriver';
+import { AdminDriverManager } from '../components/AdminDriverManager';
 import { AdminFareRules } from '../components/AdminFareRules';
 import { DriverReview } from '../components/DriverReview';
 import { api } from '../data/api';
 import { colors, ui } from '../theme/tokens';
 
-type AdminTab = 'approvals' | 'fares';
+type AdminTab = 'approvals' | 'drivers' | 'fares';
 
 export default function AdminPage() {
   const [tab, setTab] = useState<AdminTab>('approvals');
@@ -43,6 +44,16 @@ export default function AdminPage() {
           },
         },
         {
+          key: 'drivers',
+          label: 'Drivers',
+          active: tab === 'drivers',
+          onPress: () => {
+            setTab('drivers');
+            setSelected(null);
+            setCreating(false);
+          },
+        },
+        {
           key: 'fares',
           label: 'Fare Rules',
           active: tab === 'fares',
@@ -60,16 +71,20 @@ export default function AdminPage() {
   const title =
     tab === 'fares'
       ? 'Calbayog Fare Rules'
-      : creating
-        ? 'Create Driver'
-        : selected
-          ? 'Review Driver'
-          : 'Driver Approvals';
+      : tab === 'drivers'
+        ? 'Manage Drivers'
+        : creating
+          ? 'Create Driver'
+          : selected
+            ? 'Review Driver'
+            : 'Driver Approvals';
 
   const subtitle =
     tab === 'fares'
       ? 'Active CBY matrix used for all server-side estimates.'
-      : 'Calbayog TODA Admin';
+      : tab === 'drivers'
+        ? 'Suspend, ban, remove, or report drivers.'
+        : 'Calbayog TODA Admin';
 
   return (
     <Screen title="TODA ADMIN" footer={footer}>
@@ -88,6 +103,8 @@ export default function AdminPage() {
 
       {tab === 'fares' ? (
         <AdminFareRules />
+      ) : tab === 'drivers' ? (
+        <AdminDriverManager />
       ) : creating ? (
         <AdminCreateDriver onClose={() => setCreating(false)} />
       ) : selected ? (
