@@ -11,6 +11,7 @@ export const publicUser = (row: Record<string, any>): User => ({
   email: row.email,
   role: row.role,
   discountType: row.discount_type,
+  avatarUrl: row.avatar_url ?? null,
 });
 export async function issueSession(client: PoolClient, row: Record<string, any>) {
   const user = publicUser(row);

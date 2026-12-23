@@ -11,15 +11,26 @@ import { useAuth } from '../store/auth';
 export function BookTripButton({ quoteId }: { quoteId: string }) {
   const [requestId] = useState(() => Crypto.randomUUID());
   const client = useQueryClient();
-  const userId = useAuth((state) => state.session?.user.id);
+  const user = useAuth((state) => state.session?.user);
   const booking = useMutation({
     mutationFn: () => api<Trip>('/trips', 'POST', { quoteId, requestId }),
     onSuccess: async (trip) => {
-      await client.cancelQueries({ queryKey: ['trip', userId] });
-      client.setQueryData(['trip', userId, 'active'], trip);
+      await client.cancelQueries({ queryKey: ['trip', user?.id] });
+      client.setQueryData(['trip', user?.id, 'active'], trip);
       router.push({ pathname: '/trip/[id]', params: { id: trip.id } });
     },
   });
+  if (!user?.avatarUrl) {
+    return (
+      <View style={{ gap: 10 }}>
+        <Notice
+          warning
+          message="Add a profile photo first so your driver can recognize you at pickup."
+        />
+        <Button title="Add profile photo" onPress={() => router.push('/profile')} />
+      </View>
+    );
+  }
   return (
     <View style={{ gap: 12 }}>
       <Notice message={booking.error?.message} />

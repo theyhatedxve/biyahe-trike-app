@@ -33,13 +33,17 @@ export default function ProfilePage() {
   const session = useAuth((state) => state.session);
   const [name, setName] = useState(session?.user.fullName || '');
   const [discount, setDiscount] = useState<Discount>(session?.user.discountType || 'none');
-  const [avatar, setAvatar] = useState<AvatarChoice>(DEFAULT_AVATAR);
+  const [avatar, setAvatar] = useState<AvatarChoice>({
+    uri: session?.user.avatarUrl ?? null,
+  });
 
   useEffect(() => {
-    if (session?.user.id) {
-      void loadProfileAvatar(session.user.id).then(setAvatar);
+    if (session?.user.id && !session.user.avatarUrl) {
+      void loadProfileAvatar(session.user.id).then((saved) => {
+        if (saved.uri) setAvatar(saved);
+      });
     }
-  }, [session?.user.id]);
+  }, [session?.user.id, session?.user.avatarUrl]);
 
   const profile = useQuery({
     queryKey: ['profile', session?.user.id],
@@ -51,11 +55,19 @@ export default function ProfilePage() {
     if (profile.data) {
       setName(profile.data.fullName);
       setDiscount(profile.data.discountType);
+      if (profile.data.avatarUrl !== undefined) {
+        setAvatar({ uri: profile.data.avatarUrl ?? null });
+      }
     }
   }, [profile.data]);
 
   const save = useMutation({
-    mutationFn: () => api<User>('/users/me', 'PATCH', { fullName: name, discountType: discount }),
+    mutationFn: (overrideAvatar?: AvatarChoice) =>
+      api<User>('/users/me', 'PATCH', {
+        fullName: name,
+        discountType: discount,
+        avatarUrl: (overrideAvatar ?? avatar).uri,
+      }),
     onSuccess: async (user) => {
       const current = useAuth.getState().session;
       if (current) await useAuth.getState().setSession({ ...current, user });
@@ -109,12 +121,20 @@ export default function ProfilePage() {
         </View>
       </View>
 
+      {session.user.role !== 'admin' && !avatar.uri && (
+        <Notice
+          warning
+          message="A profile photo is required before booking or accepting rides."
+        />
+      )}
+
       <ProfileAvatarPicker
         initials={initials(name || session.user.fullName)}
         value={avatar}
         onChange={(next) => {
           setAvatar(next);
           void saveProfileAvatar(session.user.id, next);
+          save.mutate(next);
         }}
       />
 
@@ -177,7 +197,7 @@ export default function ProfilePage() {
         </Text>
       )}
 
-      <Button title="Save changes" loading={save.isPending} onPress={() => save.mutate()} />
+      <Button title="Save changes" loading={save.isPending} onPress={() => save.mutate(undefined)} />
 
       <Button
         title="Log out"

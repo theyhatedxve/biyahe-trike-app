@@ -14,9 +14,15 @@ users.get('/me', async (c) => {
 });
 users.patch('/me', async (c) => {
   const body = profileSchema.parse(await c.req.json());
-  const result = await pool.query(
-    'UPDATE users SET full_name=$2,discount_type=$3,updated_at=now() WHERE id=$1 RETURNING *',
-    [c.get('user').id, body.fullName, body.discountType],
-  );
+  const hasAvatar = body.avatarUrl !== undefined;
+  const result = hasAvatar
+    ? await pool.query(
+        'UPDATE users SET full_name=$2,discount_type=$3,avatar_url=$4,updated_at=now() WHERE id=$1 RETURNING *',
+        [c.get('user').id, body.fullName, body.discountType, body.avatarUrl],
+      )
+    : await pool.query(
+        'UPDATE users SET full_name=$2,discount_type=$3,updated_at=now() WHERE id=$1 RETURNING *',
+        [c.get('user').id, body.fullName, body.discountType],
+      );
   return c.json(publicUser(result.rows[0]));
 });

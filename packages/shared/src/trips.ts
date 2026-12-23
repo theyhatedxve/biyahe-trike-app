@@ -19,8 +19,10 @@ export type Trip = {
   id: string;
   passengerId: string;
   passengerName: string;
+  passengerAvatarUrl?: string | null;
   driverId: string | null;
   driverName: string | null;
+  driverAvatarUrl?: string | null;
   plateNumber: string | null;
   pickup: Point;
   dropoff: Point;

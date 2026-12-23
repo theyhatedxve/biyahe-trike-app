@@ -28,7 +28,8 @@ import { colors, ui } from '../theme/tokens';
 
 export default function DriverPage() {
   const client = useQueryClient();
-  const userId = useAuth((state) => state.session?.user.id);
+  const user = useAuth((state) => state.session?.user);
+  const userId = user?.id;
   const gpsError = useDriverPresence((state) => state.error);
   const [shift, setShift] = useState<DriverShift>(EMPTY_SHIFT);
 
@@ -128,13 +129,23 @@ export default function DriverPage() {
             </View>
           }
         >
-          <DriverShiftCard
-            shift={shift}
-            todaZone={driver.todaZone}
-            loading={shiftMutation.isPending}
-            error={shiftMutation.error?.message || gpsError}
-            onAction={(action) => shiftMutation.mutate(action)}
-          />
+          {!user?.avatarUrl && shift.status === 'idle' ? (
+            <View style={{ gap: 12 }}>
+              <Notice
+                warning
+                message="Add a profile photo first so passengers can verify your identity."
+              />
+              <Button title="Add profile photo" onPress={() => router.push('/profile')} />
+            </View>
+          ) : (
+            <DriverShiftCard
+              shift={shift}
+              todaZone={driver.todaZone}
+              loading={shiftMutation.isPending}
+              error={shiftMutation.error?.message || gpsError}
+              onAction={(action) => shiftMutation.mutate(action)}
+            />
+          )}
           <DriverRequests online={driver.isOnline} />
         </DraggableMapSheet>
       ) : (

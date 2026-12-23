@@ -24,6 +24,7 @@ export const refreshSchema = z.object({ refreshToken: z.string().min(40).max(200
 export const profileSchema = z.object({
   fullName: z.string().trim().min(2).max(100),
   discountType: discountSchema,
+  avatarUrl: z.string().max(350000).nullable().optional(),
 });
 export const estimateSchema = z
   .object({
@@ -87,6 +88,7 @@ export type User = {
   role: Role;
   discountType: Discount;
   phone?: string;
+  avatarUrl?: string | null;
 };
 export type Session = { user: User; accessToken: string; refreshToken: string };
 export type DriverProfile = {

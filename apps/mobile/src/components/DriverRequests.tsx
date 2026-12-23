@@ -9,6 +9,7 @@ import { useTrip } from '../features/useTrip';
 import { ActiveTripLink } from './ActiveTripLink';
 import { Button, Notice } from './Controls';
 import { MotionPanel } from './MotionPanel';
+import { AvatarPreview } from './ProfileAvatarPicker';
 import { colors, ui } from '../theme/tokens';
 
 export function DriverRequests({ online }: { online: boolean }) {
@@ -52,8 +53,13 @@ export function DriverRequests({ online }: { online: boolean }) {
       {offer ? (
         <View style={styles.card}>
           <View style={styles.header}>
+            <AvatarPreview
+              size={46}
+              initials={(offer.trip.passengerName || 'P').slice(0, 1).toUpperCase()}
+              choice={{ uri: offer.trip.passengerAvatarUrl ?? null }}
+            />
             <View style={{ flex: 1, gap: 2 }}>
-              <Text style={styles.title}>Incoming request</Text>
+              <Text style={styles.title}>{offer.trip.passengerName.split(' ')[0]}</Text>
               <Text style={styles.meta}>
                 {offer.trip.distanceKm.toFixed(1)} km ·{' '}
                 {offer.trip.discountType === 'none'

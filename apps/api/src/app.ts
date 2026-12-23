@@ -26,7 +26,7 @@ app.use(
     allowMethods: ['GET', 'POST', 'PATCH', 'OPTIONS'],
   }),
 );
-app.use('*', bodyLimit({ maxSize: 16384 }));
+app.use('*', bodyLimit({ maxSize: 512 * 1024 }));
 app.use('*', async (c, next) => {
   c.header('Cache-Control', 'no-store');
   await next();

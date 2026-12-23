@@ -3,7 +3,8 @@ import { HTTPException } from 'hono/http-exception';
 import type { Trip } from '@biyahe/shared';
 import { pool } from '../../db/pool.js';
 
-export const tripSelect = `SELECT t.*,p.full_name AS passenger_name,d.full_name AS driver_name,dp.plate_number,
+export const tripSelect = `SELECT t.*,p.full_name AS passenger_name,p.avatar_url AS passenger_avatar_url,
+  d.full_name AS driver_name,d.avatar_url AS driver_avatar_url,dp.plate_number,
   ST_Y(t.pickup_point::geometry) AS pickup_lat,ST_X(t.pickup_point::geometry) AS pickup_lng,
   ST_Y(t.dropoff_point::geometry) AS dropoff_lat,ST_X(t.dropoff_point::geometry) AS dropoff_lng
   FROM trips t JOIN users p ON p.id=t.passenger_id LEFT JOIN users d ON d.id=t.driver_id
@@ -14,8 +15,10 @@ export function tripView(row: Record<string, any>): Trip {
     id: row.id,
     passengerId: row.passenger_id,
     passengerName: row.passenger_name,
+    passengerAvatarUrl: row.passenger_avatar_url ?? null,
     driverId: row.driver_id,
     driverName: row.driver_name,
+    driverAvatarUrl: row.driver_avatar_url ?? null,
     plateNumber: row.plate_number,
     pickup: { lat: row.pickup_lat, lng: row.pickup_lng, label: row.pickup_label },
     dropoff: { lat: row.dropoff_lat, lng: row.dropoff_lng, label: row.dropoff_label },

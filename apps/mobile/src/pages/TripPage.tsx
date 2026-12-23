@@ -8,6 +8,7 @@ import { ClockPill } from '../components/ClockPill';
 import { DraggableMapSheet } from '../components/DraggableMapSheet';
 import { PlateBadge, StatusBadge } from '../components/Badges';
 import { Button, Notice } from '../components/Controls';
+import { AvatarPreview } from '../components/ProfileAvatarPicker';
 import { TripSafetyCard, takeoffTime } from '../components/TripSafetyCard';
 import { TripSummary } from '../components/TripSummary';
 import { TripActions } from '../components/TripActions';
@@ -105,6 +106,17 @@ export default function TripPage() {
           )}
 
           <View style={styles.heroRow}>
+            <AvatarPreview
+              size={48}
+              initials={(
+                (isDriver ? trip.passengerName : trip.driverName) || 'B'
+              )
+                .slice(0, 1)
+                .toUpperCase()}
+              choice={{
+                uri: (isDriver ? trip.passengerAvatarUrl : trip.driverAvatarUrl) ?? null,
+              }}
+            />
             <View style={{ flex: 1, gap: 3 }}>
               <Text style={styles.heroTitle}>
                 {isDriver

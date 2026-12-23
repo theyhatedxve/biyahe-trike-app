@@ -3,6 +3,7 @@ import { Share, StyleSheet, Text, View } from 'react-native';
 import type { Trip, SharedTrip } from '@biyahe/shared';
 import { Button, Notice } from './Controls';
 import { PlateBadge } from './Badges';
+import { AvatarPreview } from './ProfileAvatarPicker';
 import { colors, ui } from '../theme/tokens';
 
 export const takeoffTime = (value: string | null) =>
@@ -46,6 +47,11 @@ export function TripSafetyCard({
   return (
     <View style={styles.card}>
       <View style={styles.driverRow}>
+        <AvatarPreview
+          size={44}
+          initials={(trip.driverName || 'D').slice(0, 1).toUpperCase()}
+          choice={{ uri: 'driverAvatarUrl' in trip ? trip.driverAvatarUrl ?? null : null }}
+        />
         <View style={{ flex: 1, gap: 3 }}>
           <Text style={styles.driverName}>{trip.driverName || 'Finding your driver'}</Text>
           <Text style={styles.verified}>Calbayog TODA · Verified</Text>
