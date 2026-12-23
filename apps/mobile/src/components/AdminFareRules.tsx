@@ -109,7 +109,7 @@ export function AdminFareRules() {
 
       <Notice message={save.error?.message} />
       {save.isSuccess && (
-        <Text accessibilityRole="status" style={styles.saved}>
+        <Text accessibilityLiveRegion="polite" style={styles.saved}>
           Active Calbayog fare rules updated.
         </Text>
       )}

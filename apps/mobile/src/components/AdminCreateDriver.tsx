@@ -121,7 +121,7 @@ export function AdminCreateDriver({ onClose }: { onClose: () => void }) {
 
       <Notice message={mutation.error?.message} />
       {createdPlate ? (
-        <Text accessibilityRole="status" style={styles.success}>
+        <Text accessibilityLiveRegion="polite" style={styles.success}>
           Driver account created and approved ({createdPlate}). Ready to sign in.
         </Text>
       ) : null}

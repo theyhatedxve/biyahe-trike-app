@@ -137,7 +137,7 @@ export default function ProfilePage() {
 
       <Notice message={save.error?.message || logout.error?.message} />
       {save.isSuccess && (
-        <Text accessibilityRole="status" style={styles.saved}>
+        <Text accessibilityLiveRegion="polite" style={styles.saved}>
           Your profile has been saved.
         </Text>
       )}
