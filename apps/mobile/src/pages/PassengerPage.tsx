@@ -1,4 +1,4 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -6,6 +6,7 @@ import type { Discount } from '@biyahe/shared';
 import RouteMap from '../components/RouteMap';
 import { BottomTabBar } from '../components/BottomTabBar';
 import { Button, Choice, Notice } from '../components/Controls';
+import { DraggableMapSheet } from '../components/DraggableMapSheet';
 import { LocationPicker } from '../components/LocationPicker';
 import { FareBreakdown } from '../components/FareBreakdown';
 import { RouteFields } from '../components/RouteFields';
@@ -40,95 +41,96 @@ export default function PassengerPage() {
 
   return (
     <SafeAreaView style={ui.page} edges={['top', 'bottom']}>
-      <ScrollView contentContainerStyle={{ paddingBottom: 16 }}>
-        <View style={styles.map}>
-          <RouteMap
-            pickup={pickup}
-            dropoff={dropoff}
-            geometry={fare?.geometry}
-            onPick={(point) => mapField && booking.choose(mapField, point)}
-          />
-          <View pointerEvents="none" style={styles.mapPill}>
-            <View style={styles.dot} />
-            <Text numberOfLines={1} style={styles.pillText}>
-              {pickup.label} · Calbayog
-            </Text>
-          </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Use current location as pickup"
-            onPress={booking.currentLocation}
-            disabled={locating}
-            style={styles.locate}
-          >
-            <Ionicons name="locate-outline" size={22} color={colors.ink} />
-          </Pressable>
-          {mapField && (
-            <View style={styles.mapHint}>
-              <Text style={{ color: 'white', fontWeight: '600' }}>
-                Tap the map to set your {mapField}
+      <DraggableMapSheet
+        defaultMapHeight={285}
+        peekLabel="Where are you going?"
+        map={
+          <View style={styles.mapFill}>
+            <RouteMap
+              pickup={pickup}
+              dropoff={dropoff}
+              geometry={fare?.geometry}
+              onPick={(point) => mapField && booking.choose(mapField, point)}
+            />
+            <View pointerEvents="none" style={styles.mapPill}>
+              <View style={styles.dot} />
+              <Text numberOfLines={1} style={styles.pillText}>
+                {pickup.label} · Calbayog
               </Text>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => booking.setMapField(null)}
-                style={{ minHeight: 48, justifyContent: 'center' }}
-              >
-                <Text style={{ color: 'white', fontWeight: '600' }}>Cancel</Text>
-              </Pressable>
             </View>
-          )}
-        </View>
-
-        <View style={styles.sheet}>
-          <View style={styles.handle} />
-          <ActiveTripLink />
-          <Text style={styles.sheetTitle}>Where are you going?</Text>
-
-          <RouteFields
-            pickup={pickup}
-            dropoff={dropoff}
-            onChoose={booking.setPicker}
-            onSwap={booking.swap}
-          />
-
-          <View style={{ gap: 8 }}>
-            <Text style={styles.sectionLabel}>Discount</Text>
-            <Choice options={discounts} value={discountType} onChange={booking.setDiscount} />
-            {discountType !== 'none' && (
-              <Text style={ui.caption}>
-                Bring your valid {discountType === 'pwd' ? 'PWD' : discountType} ID for the driver
-                to verify.
-              </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Use current location as pickup"
+              onPress={booking.currentLocation}
+              disabled={locating}
+              style={styles.locate}
+            >
+              <Ionicons name="locate-outline" size={22} color={colors.ink} />
+            </Pressable>
+            {mapField && (
+              <View style={styles.mapHint}>
+                <Text style={{ color: 'white', fontWeight: '600' }}>
+                  Tap the map to set your {mapField}
+                </Text>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => booking.setMapField(null)}
+                  style={{ minHeight: 48, justifyContent: 'center' }}
+                >
+                  <Text style={{ color: 'white', fontWeight: '600' }}>Cancel</Text>
+                </Pressable>
+              </View>
             )}
           </View>
+        }
+      >
+        <ActiveTripLink />
+        <Text style={styles.sheetTitle}>Where are you going?</Text>
 
-          <Notice message={locationError || (requested ? estimate.error?.message : undefined)} />
+        <RouteFields
+          pickup={pickup}
+          dropoff={dropoff}
+          onChoose={booking.setPicker}
+          onSwap={booking.swap}
+        />
 
-          {fare && (
-            <MotionPanel>
-              <FareBreakdown fare={fare} />
-              <BookTripButton key={fare.quoteId} quoteId={fare.quoteId} />
-            </MotionPanel>
+        <View style={{ gap: 8 }}>
+          <Text style={styles.sectionLabel}>Discount</Text>
+          <Choice options={discounts} value={discountType} onChange={booking.setDiscount} />
+          {discountType !== 'none' && (
+            <Text style={ui.caption}>
+              Bring your valid {discountType === 'pwd' ? 'PWD' : discountType} ID for the driver to
+              verify.
+            </Text>
           )}
-
-          <Button
-            secondary={!!fare}
-            title={
-              fare
-                ? 'Refresh fare estimate'
-                : session
-                  ? 'See fare estimate'
-                  : 'Sign in to see your fare'
-            }
-            loading={requested && estimate.isFetching}
-            onPress={() => {
-              if (!session) router.push('/(auth)/login');
-              else if (requested) void estimate.refetch();
-              else booking.setRequested(true);
-            }}
-          />
         </View>
-      </ScrollView>
+
+        <Notice message={locationError || (requested ? estimate.error?.message : undefined)} />
+
+        {fare && (
+          <MotionPanel>
+            <FareBreakdown fare={fare} />
+            <BookTripButton key={fare.quoteId} quoteId={fare.quoteId} />
+          </MotionPanel>
+        )}
+
+        <Button
+          secondary={!!fare}
+          title={
+            fare
+              ? 'Refresh fare estimate'
+              : session
+                ? 'See fare estimate'
+                : 'Sign in to see your fare'
+          }
+          loading={requested && estimate.isFetching}
+          onPress={() => {
+            if (!session) router.push('/(auth)/login');
+            else if (requested) void estimate.refetch();
+            else booking.setRequested(true);
+          }}
+        />
+      </DraggableMapSheet>
 
       <BottomTabBar
         items={[
@@ -156,7 +158,7 @@ export default function PassengerPage() {
 }
 
 const styles = StyleSheet.create({
-  map: { height: 290, backgroundColor: '#EAF0EB' },
+  mapFill: { flex: 1 },
   mapPill: {
     position: 'absolute',
     top: 16,

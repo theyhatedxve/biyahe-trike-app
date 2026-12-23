@@ -5,6 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { isActiveTrip } from '@biyahe/shared';
 import { BackButton } from '../components/Screen';
 import { ClockPill } from '../components/ClockPill';
+import { DraggableMapSheet } from '../components/DraggableMapSheet';
 import { PlateBadge, StatusBadge } from '../components/Badges';
 import { Button, Notice } from '../components/Controls';
 import { TripSafetyCard, takeoffTime } from '../components/TripSafetyCard';
@@ -68,119 +69,116 @@ export default function TripPage() {
   return (
     <SafeAreaView style={ui.page} edges={['top', 'bottom']}>
       {active ? (
-        <ScrollView contentContainerStyle={{ flexGrow: 1, paddingBottom: 24 }}>
-          <View style={styles.map}>
-            <RouteMap
-              pickup={trip.pickup}
-              dropoff={trip.dropoff}
-              geometry={trip.geometry}
-              driverPath={trip.driverPath}
-              onPick={() => {}}
-            />
-            <View style={styles.mapOverlayTop}>
-              <BackButton />
-              <View style={styles.overlayRight}>
-                <StatusBadge
-                  dot
-                  tone="dark"
-                  label={statusLabels[trip.status]}
-                />
-                <ClockPill />
+        <DraggableMapSheet
+          defaultMapHeight={260}
+          peekLabel="Show trip details"
+          map={
+            <View style={{ flex: 1 }}>
+              <RouteMap
+                pickup={trip.pickup}
+                dropoff={trip.dropoff}
+                geometry={trip.geometry}
+                driverPath={trip.driverPath}
+                onPick={() => {}}
+              />
+              <View style={styles.mapOverlayTop}>
+                <BackButton />
+                <View style={styles.overlayRight}>
+                  <StatusBadge dot tone="dark" label={statusLabels[trip.status]} />
+                  <ClockPill />
+                </View>
               </View>
+            </View>
+          }
+        >
+          {trip.driverPath && trip.driverPath.length >= 2 && (
+            <View style={styles.legend}>
+              <View style={styles.legendItem}>
+                <View style={[styles.swatch, { backgroundColor: colors.primary }]} />
+                <Text style={ui.caption}>Planned route</Text>
+              </View>
+              <View style={styles.legendItem}>
+                <View style={[styles.swatch, { backgroundColor: colors.amber }]} />
+                <Text style={ui.caption}>Driver path ({trip.driverPath.length} pts)</Text>
+              </View>
+            </View>
+          )}
+
+          <View style={styles.heroRow}>
+            <View style={{ flex: 1, gap: 3 }}>
+              <Text style={styles.heroTitle}>
+                {isDriver
+                  ? `Passenger: ${trip.passengerName.split(' ')[0]}`
+                  : trip.driverName || 'Matching driver…'}
+              </Text>
+              <Text style={ui.caption}>
+                {trip.distanceKm.toFixed(1)} km · ~{trip.durationMinutes} min ·{' '}
+                {trip.discountType === 'none'
+                  ? 'Regular'
+                  : `${trip.discountType.toUpperCase()} -20%`}
+              </Text>
+            </View>
+            <View style={{ alignItems: 'flex-end', gap: 4 }}>
+              <Text style={[styles.heroFare, ui.tabular]}>₱{fare}</Text>
+              {!isDriver && trip.plateNumber ? <PlateBadge plate={trip.plateNumber} /> : null}
             </View>
           </View>
 
-          <View style={styles.sheet}>
-            <View style={styles.handle} />
-
-            {trip.driverPath && trip.driverPath.length >= 2 && (
-              <View style={styles.legend}>
-                <View style={styles.legendItem}>
-                  <View style={[styles.swatch, { backgroundColor: colors.primary }]} />
-                  <Text style={ui.caption}>Planned route</Text>
-                </View>
-                <View style={styles.legendItem}>
-                  <View style={[styles.swatch, { backgroundColor: colors.amber }]} />
-                  <Text style={ui.caption}>Driver path ({trip.driverPath.length} pts)</Text>
-                </View>
-              </View>
-            )}
-
-            <View style={styles.heroRow}>
-              <View style={{ flex: 1, gap: 3 }}>
-                <Text style={styles.heroTitle}>
-                  {isDriver
-                    ? `Passenger: ${trip.passengerName.split(' ')[0]}`
-                    : trip.driverName || 'Matching driver…'}
-                </Text>
-                <Text style={ui.caption}>
-                  {trip.distanceKm.toFixed(1)} km · ~{trip.durationMinutes} min ·{' '}
-                  {trip.discountType === 'none'
-                    ? 'Regular'
-                    : `${trip.discountType.toUpperCase()} -20%`}
-                </Text>
-              </View>
-              <View style={{ alignItems: 'flex-end', gap: 4 }}>
-                <Text style={[styles.heroFare, ui.tabular]}>₱{fare}</Text>
-                {!isDriver && trip.plateNumber ? <PlateBadge plate={trip.plateNumber} /> : null}
-              </View>
+          <View style={styles.routeCard}>
+            <View style={styles.routeRow}>
+              <View style={[styles.dot, { backgroundColor: colors.primary }]} />
+              <Text numberOfLines={1} style={[styles.routeText, { color: colors.primary }]}>
+                PICKUP · {trip.pickup.label}
+              </Text>
             </View>
-
-            <View style={styles.routeCard}>
-              <View style={styles.routeRow}>
-                <View style={[styles.dot, { backgroundColor: colors.primary }]} />
-                <Text numberOfLines={1} style={[styles.routeText, { color: colors.primary }]}>
-                  PICKUP · {trip.pickup.label}
-                </Text>
-              </View>
-              <View style={ui.divider} />
-              <View style={styles.routeRow}>
-                <View style={[styles.dot, { backgroundColor: colors.amber }]} />
-                <Text numberOfLines={1} style={[styles.routeText, { color: colors.ink }]}>
-                  DROPOFF · {trip.dropoff.label}
-                </Text>
-              </View>
-              <View style={ui.divider} />
-              <View style={styles.metaRow}>
-                <Text style={ui.caption}>
-                  Takeoff: <Text style={[styles.metaStrong, ui.tabular]}>{takeoffTime(trip.takeoffAt)}</Text>
-                </Text>
-                <Text style={ui.caption}>Cash payment</Text>
-              </View>
+            <View style={ui.divider} />
+            <View style={styles.routeRow}>
+              <View style={[styles.dot, { backgroundColor: colors.amber }]} />
+              <Text numberOfLines={1} style={[styles.routeText, { color: colors.ink }]}>
+                DROPOFF · {trip.dropoff.label}
+              </Text>
             </View>
-
-            <Notice
-              warning
-              message={
-                state.showingSaved
-                  ? `No signal — showing saved trip info${state.savedAt ? ` from ${new Date(state.savedAt).toLocaleTimeString()}` : ''}.`
-                  : undefined
-              }
-            />
-            <Notice warning message={state.cacheError} />
-
-            {trip.status === 'requested' && (
-              <View style={styles.progressTrack}>
-                <View style={styles.progressFill} />
-              </View>
-            )}
-
-            <TripActions
-              key={trip.status}
-              trip={trip}
-              offline={state.showingSaved || state.fetchStatus === 'paused'}
-            />
-
-            {!isDriver && trip.driverName && <TripSafetyCard trip={trip} />}
-
-            <Button
-              title="Refresh status"
-              secondary
-              loading={state.isFetching}
-              onPress={() => void state.refetch()}
-            />
+            <View style={ui.divider} />
+            <View style={styles.metaRow}>
+              <Text style={ui.caption}>
+                Takeoff:{' '}
+                <Text style={[styles.metaStrong, ui.tabular]}>{takeoffTime(trip.takeoffAt)}</Text>
+              </Text>
+              <Text style={ui.caption}>Cash payment</Text>
+            </View>
           </View>
-        </ScrollView>
+
+          <Notice
+            warning
+            message={
+              state.showingSaved
+                ? `No signal — showing saved trip info${state.savedAt ? ` from ${new Date(state.savedAt).toLocaleTimeString()}` : ''}.`
+                : undefined
+            }
+          />
+          <Notice warning message={state.cacheError} />
+
+          {trip.status === 'requested' && (
+            <View style={styles.progressTrack}>
+              <View style={styles.progressFill} />
+            </View>
+          )}
+
+          <TripActions
+            key={trip.status}
+            trip={trip}
+            offline={state.showingSaved || state.fetchStatus === 'paused'}
+          />
+
+          {!isDriver && trip.driverName && <TripSafetyCard trip={trip} />}
+
+          <Button
+            title="Refresh status"
+            secondary
+            loading={state.isFetching}
+            onPress={() => void state.refetch()}
+          />
+        </DraggableMapSheet>
       ) : (
         <>
           <View style={styles.topBar}>

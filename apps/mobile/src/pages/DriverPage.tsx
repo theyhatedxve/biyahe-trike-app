@@ -9,6 +9,7 @@ import RouteMap from '../components/RouteMap';
 import { Brand } from '../components/Screen';
 import { BottomTabBar } from '../components/BottomTabBar';
 import { ClockPill } from '../components/ClockPill';
+import { DraggableMapSheet } from '../components/DraggableMapSheet';
 import { PlateBadge, StatusBadge } from '../components/Badges';
 import { Button, Notice } from '../components/Controls';
 import { DriverRequests } from '../components/DriverRequests';
@@ -102,76 +103,12 @@ export default function DriverPage() {
         </View>
       </View>
 
-      <ScrollView contentContainerStyle={{ flexGrow: 1, paddingBottom: 20 }}>
-        {profile.isPending ? (
-          <View style={ui.content}>
-            <Text style={ui.body}>Checking your driver profile…</Text>
-          </View>
-        ) : profile.isError ? (
-          <View style={ui.content}>
-            <Notice message={profile.error.message} />
-            <Button title="Try again" onPress={() => void profile.refetch()} />
-          </View>
-        ) : !driver ? (
-          <View style={ui.content}>
-            <View style={styles.iconBox}>
-              <Ionicons name="id-card-outline" size={28} color={colors.primary} />
-            </View>
-            <Text style={ui.title}>Start driving with Biyahe</Text>
-            <Text style={ui.body}>
-              Submit your tricycle plate and ID details. Calbayog TODA Admins will verify your
-              credentials before you can start a trip.
-            </Text>
-            <Button
-              title="Start driver application"
-              onPress={() => router.push('/(driver)/apply')}
-            />
-          </View>
-        ) : driver.verificationStatus === 'pending' ? (
-          <View style={ui.content}>
-            <View style={[styles.iconBox, { backgroundColor: colors.warningBg }]}>
-              <Ionicons name="time-outline" size={28} color={colors.warning} />
-            </View>
-            <Text style={ui.title}>Under review</Text>
-            <Text style={ui.body}>
-              TODA Admins are checking your plate and ID details. You’ll be notified as soon as
-              you’re approved.
-            </Text>
-            <View style={ui.card}>
-              <StepRow label="Application submitted" status="Done" color={colors.success} />
-              <StepRow label="Plate & TODA zone check" status="In review" color={colors.warning} />
-              <StepRow label="Start & accept trips" status="Locked" color={colors.subtle} />
-            </View>
-            <Button
-              title="Refresh status"
-              variant="dark"
-              loading={profile.isFetching}
-              onPress={() => void profile.refetch()}
-            />
-          </View>
-        ) : driver.verificationStatus !== 'approved' ? (
-          <View style={ui.content}>
-            <StatusBadge dot tone="danger" label={driver.verificationStatus.toUpperCase()} />
-            <View style={ui.card}>
-              <Text style={ui.heading}>
-                {driver.verificationStatus === 'rejected'
-                  ? 'Application needs updates'
-                  : 'Account suspended'}
-              </Text>
-              <Text style={ui.body}>
-                {driver.rejectionReason || 'Contact your Calbayog TODA Admin for details.'}
-              </Text>
-              {driver.verificationStatus === 'rejected' && (
-                <Button
-                  title="Update and resubmit"
-                  onPress={() => router.push('/(driver)/apply')}
-                />
-              )}
-            </View>
-          </View>
-        ) : (
-          <>
-            <View style={styles.map}>
+      {driver?.verificationStatus === 'approved' ? (
+        <DraggableMapSheet
+          defaultMapHeight={235}
+          peekLabel={driver.isOnline ? 'Show dispatch panel' : 'Show shift controls'}
+          map={
+            <View style={{ flex: 1 }}>
               <RouteMap onPick={() => {}} />
               <View style={styles.mapBadge}>
                 <StatusBadge
@@ -189,21 +126,88 @@ export default function DriverPage() {
                 />
               </View>
             </View>
-
-            <View style={styles.sheet}>
-              <View style={styles.handle} />
-              <DriverShiftCard
-                shift={shift}
-                todaZone={driver.todaZone}
-                loading={shiftMutation.isPending}
-                error={shiftMutation.error?.message || gpsError}
-                onAction={(action) => shiftMutation.mutate(action)}
-              />
-              <DriverRequests online={driver.isOnline} />
+          }
+        >
+          <DriverShiftCard
+            shift={shift}
+            todaZone={driver.todaZone}
+            loading={shiftMutation.isPending}
+            error={shiftMutation.error?.message || gpsError}
+            onAction={(action) => shiftMutation.mutate(action)}
+          />
+          <DriverRequests online={driver.isOnline} />
+        </DraggableMapSheet>
+      ) : (
+        <ScrollView contentContainerStyle={{ flexGrow: 1, paddingBottom: 20 }}>
+          {profile.isPending ? (
+            <View style={ui.content}>
+              <Text style={ui.body}>Checking your driver profile…</Text>
             </View>
-          </>
-        )}
-      </ScrollView>
+          ) : profile.isError ? (
+            <View style={ui.content}>
+              <Notice message={profile.error.message} />
+              <Button title="Try again" onPress={() => void profile.refetch()} />
+            </View>
+          ) : !driver ? (
+            <View style={ui.content}>
+              <View style={styles.iconBox}>
+                <Ionicons name="id-card-outline" size={28} color={colors.primary} />
+              </View>
+              <Text style={ui.title}>Start driving with Biyahe</Text>
+              <Text style={ui.body}>
+                Submit your tricycle plate and ID details. Calbayog TODA Admins will verify your
+                credentials before you can start a trip.
+              </Text>
+              <Button
+                title="Start driver application"
+                onPress={() => router.push('/(driver)/apply')}
+              />
+            </View>
+          ) : driver.verificationStatus === 'pending' ? (
+            <View style={ui.content}>
+              <View style={[styles.iconBox, { backgroundColor: colors.warningBg }]}>
+                <Ionicons name="time-outline" size={28} color={colors.warning} />
+              </View>
+              <Text style={ui.title}>Under review</Text>
+              <Text style={ui.body}>
+                TODA Admins are checking your plate and ID details. You’ll be notified as soon as
+                you’re approved.
+              </Text>
+              <View style={ui.card}>
+                <StepRow label="Application submitted" status="Done" color={colors.success} />
+                <StepRow label="Plate & TODA zone check" status="In review" color={colors.warning} />
+                <StepRow label="Start & accept trips" status="Locked" color={colors.subtle} />
+              </View>
+              <Button
+                title="Refresh status"
+                variant="dark"
+                loading={profile.isFetching}
+                onPress={() => void profile.refetch()}
+              />
+            </View>
+          ) : (
+            <View style={ui.content}>
+              <StatusBadge dot tone="danger" label={driver.verificationStatus.toUpperCase()} />
+              <View style={ui.card}>
+                <Text style={ui.heading}>
+                  {driver.verificationStatus === 'rejected'
+                    ? 'Application needs updates'
+                    : 'Account suspended'}
+                </Text>
+                <Text style={ui.body}>
+                  {driver.rejectionReason || 'Contact your Calbayog TODA Admin for details.'}
+                </Text>
+                {driver.verificationStatus === 'rejected' && (
+                  <Button
+                    title="Update and resubmit"
+                    onPress={() => router.push('/(driver)/apply')}
+                  />
+                )}
+              </View>
+            </View>
+          )}
+        </ScrollView>
+      )}
       {footer}
     </SafeAreaView>
   );
