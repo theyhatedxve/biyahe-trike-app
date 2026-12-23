@@ -8,6 +8,7 @@ import { Screen } from '../components/Screen';
 import { BottomTabBar } from '../components/BottomTabBar';
 import { StatusBadge } from '../components/Badges';
 import { Button, Choice, Field, Notice } from '../components/Controls';
+import { DeleteAccountSection } from '../components/DeleteAccountSection';
 import { AvatarPreview, ProfileAvatarPicker } from '../components/ProfileAvatarPicker';
 import { api } from '../data/api';
 import {
@@ -205,6 +206,8 @@ export default function ProfilePage() {
         loading={logout.isPending}
         onPress={() => logout.mutate()}
       />
+
+      <DeleteAccountSection />
 
       <Text style={styles.version}>Biyahe v0.1.0 · Calbayog City</Text>
     </Screen>

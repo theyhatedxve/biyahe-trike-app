@@ -23,7 +23,7 @@ app.use(
   cors({
     origin: env.CORS_ORIGINS.split(',').map((v) => v.trim()),
     allowHeaders: ['Authorization', 'Content-Type'],
-    allowMethods: ['GET', 'POST', 'PATCH', 'OPTIONS'],
+    allowMethods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
   }),
 );
 app.use('*', bodyLimit({ maxSize: 512 * 1024 }));
