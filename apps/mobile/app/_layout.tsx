@@ -11,6 +11,7 @@ import { colors } from '../src/theme/tokens';
 import '../src/theme/global.css';
 import { useConnectivity } from '../src/features/useConnectivity';
 import { useDriverLocation } from '../src/features/useDriverLocation';
+import { PersistentNavBar } from '../src/components/PersistentNavBar';
 
 function AppServices() {
   useConnectivity();
@@ -35,13 +36,16 @@ export default function RootLayout() {
             style={{ flex: 1, width: '100%', maxWidth: 560, backgroundColor: colors.background }}
           >
             {ready ? (
-              <Stack
-                screenOptions={{
-                  headerShown: false,
-                  animation: 'fade',
-                  contentStyle: { backgroundColor: colors.background },
-                }}
-              />
+              <>
+                <Stack
+                  screenOptions={{
+                    headerShown: false,
+                    animation: 'fade',
+                    contentStyle: { backgroundColor: colors.background },
+                  }}
+                />
+                <PersistentNavBar />
+              </>
             ) : (
               <ActivityIndicator
                 accessibilityLabel="Opening Biyahe"

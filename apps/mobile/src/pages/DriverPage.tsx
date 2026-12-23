@@ -7,7 +7,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type DriverProfile } from '@biyahe/shared';
 import RouteMap from '../components/RouteMap';
 import { Brand } from '../components/Screen';
-import { BottomTabBar } from '../components/BottomTabBar';
 import { ClockPill } from '../components/ClockPill';
 import { DraggableMapSheet } from '../components/DraggableMapSheet';
 import { PlateBadge, StatusBadge } from '../components/Badges';
@@ -84,18 +83,8 @@ export default function DriverPage() {
     },
   });
 
-  const footer = (
-    <BottomTabBar
-      items={[
-        { key: 'history', label: 'History', onPress: () => router.push('/history') },
-        { key: 'drive', label: 'Drive', active: true, featured: true, onPress: () => {} },
-        { key: 'profile', label: 'Profile', onPress: () => router.push('/profile') },
-      ]}
-    />
-  );
-
   return (
-    <SafeAreaView style={ui.page} edges={['top', 'bottom']}>
+    <SafeAreaView style={ui.page} edges={['top']}>
       <View style={styles.topBar}>
         <Brand size="sm" />
         <View style={styles.topRight}>
@@ -108,6 +97,7 @@ export default function DriverPage() {
         <DraggableMapSheet
           defaultMapHeight={235}
           peekLabel={driver.isOnline ? 'Show dispatch panel' : 'Show shift controls'}
+          hasFloatingNav
           map={
             <View style={{ flex: 1 }}>
               <RouteMap onPick={() => {}} />
@@ -219,7 +209,6 @@ export default function DriverPage() {
           )}
         </ScrollView>
       )}
-      {footer}
     </SafeAreaView>
   );
 }

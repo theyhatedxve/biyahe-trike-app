@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import Animated, {
   ReduceMotion,
@@ -134,8 +135,9 @@ function RegularTabButton({
 }
 
 export function BottomTabBar({ items }: { items: TabItem[] }) {
+  const insets = useSafeAreaInsets();
   return (
-    <View style={styles.outer} pointerEvents="box-none">
+    <View style={[styles.outer, { bottom: Math.max(insets.bottom, 10) + 6 }]} pointerEvents="box-none">
       <View style={styles.bar}>
         {items.map((item) => {
           const iconSet = ICONS[item.key] || {
@@ -156,9 +158,11 @@ export function BottomTabBar({ items }: { items: TabItem[] }) {
 
 const styles = StyleSheet.create({
   outer: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 14,
     paddingHorizontal: 18,
-    paddingTop: 6,
-    paddingBottom: 12,
     backgroundColor: 'transparent',
   },
   bar: {

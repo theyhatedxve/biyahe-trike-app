@@ -18,6 +18,7 @@ import Animated, {
 import { colors } from '../theme/tokens';
 
 const PEEK_HEIGHT = 64;
+const PEEK_WITH_NAV = 152;
 const SPRING = { damping: 22, stiffness: 210, mass: 0.9, reduceMotion: ReduceMotion.System };
 
 export function DraggableMapSheet({
@@ -25,12 +26,15 @@ export function DraggableMapSheet({
   children,
   peekLabel = 'Show details',
   defaultMapHeight = 270,
+  hasFloatingNav = false,
 }: {
   map: ReactNode;
   children: ReactNode;
   peekLabel?: string;
   defaultMapHeight?: number;
+  hasFloatingNav?: boolean;
 }) {
+  const peekHeight = hasFloatingNav ? PEEK_WITH_NAV : PEEK_HEIGHT;
   const [fullMap, setFullMap] = useState(false);
   const fullMapRef = useRef(false);
   const containerHeight = useRef(640);
@@ -40,7 +44,7 @@ export function DraggableMapSheet({
   const snapTo = (expandFull: boolean) => {
     fullMapRef.current = expandFull;
     setFullMap(expandFull);
-    const maxMap = Math.max(defaultMapHeight + 120, containerHeight.current - PEEK_HEIGHT);
+    const maxMap = Math.max(defaultMapHeight + 120, containerHeight.current - peekHeight);
     mapHeight.value = withSpring(expandFull ? maxMap : defaultMapHeight, SPRING);
   };
 
@@ -49,7 +53,7 @@ export function DraggableMapSheet({
     if (h > 0) {
       containerHeight.current = h;
       if (fullMapRef.current) {
-        mapHeight.value = Math.max(defaultMapHeight + 120, h - PEEK_HEIGHT);
+        mapHeight.value = Math.max(defaultMapHeight + 120, h - peekHeight);
       }
     }
   };
@@ -62,19 +66,19 @@ export function DraggableMapSheet({
           startHeight.current = mapHeight.value;
         },
         onPanResponderMove: (_, gesture) => {
-          const maxMap = Math.max(defaultMapHeight + 120, containerHeight.current - PEEK_HEIGHT);
+          const maxMap = Math.max(defaultMapHeight + 120, containerHeight.current - peekHeight);
           const next = Math.min(maxMap, Math.max(defaultMapHeight - 40, startHeight.current + gesture.dy));
           mapHeight.value = next;
         },
         onPanResponderRelease: (_, gesture) => {
-          const maxMap = Math.max(defaultMapHeight + 120, containerHeight.current - PEEK_HEIGHT);
+          const maxMap = Math.max(defaultMapHeight + 120, containerHeight.current - peekHeight);
           const midpoint = (defaultMapHeight + maxMap) / 2;
           if (gesture.vy > 0.35 || gesture.dy > 45) snapTo(true);
           else if (gesture.vy < -0.35 || gesture.dy < -45) snapTo(false);
           else snapTo(mapHeight.value > midpoint);
         },
       }),
-    [defaultMapHeight],
+    [defaultMapHeight, peekHeight],
   );
 
   const animatedMapStyle = useAnimatedStyle(() => ({
@@ -148,7 +152,7 @@ const styles = StyleSheet.create({
   sheetContent: {
     paddingHorizontal: 24,
     paddingTop: 4,
-    paddingBottom: 24,
+    paddingBottom: 100,
     gap: 16,
   },
 });

@@ -5,7 +5,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import type { Discount, User } from '@biyahe/shared';
 import { Screen } from '../components/Screen';
-import { BottomTabBar } from '../components/BottomTabBar';
 import { StatusBadge } from '../components/Badges';
 import { Button, Choice, Field, Notice } from '../components/Controls';
 import { DeleteAccountSection } from '../components/DeleteAccountSection';
@@ -95,24 +94,8 @@ export default function ProfilePage() {
         ? 'TODA Admin'
         : 'Passenger';
 
-  const footer =
-    session.user.role !== 'admin' ? (
-      <BottomTabBar
-        items={[
-          { key: 'history', label: 'History', onPress: () => router.replace('/history') },
-          {
-            key: isPassenger ? 'ride' : 'drive',
-            label: isPassenger ? 'Ride' : 'Drive',
-            featured: true,
-            onPress: () => router.replace('/'),
-          },
-          { key: 'profile', label: 'Profile', active: true, onPress: () => {} },
-        ]}
-      />
-    ) : undefined;
-
   return (
-    <Screen back title="PROFILE" footer={footer}>
+    <Screen back title="PROFILE">
       <View style={styles.identityCard}>
         <AvatarPreview initials={initials(name || session.user.fullName)} choice={avatar} />
         <View style={{ flex: 1, gap: 4 }}>

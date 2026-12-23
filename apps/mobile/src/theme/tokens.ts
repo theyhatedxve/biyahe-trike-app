@@ -29,7 +29,7 @@ export const monoFont = Platform.select({
 
 export const ui = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.background },
-  content: { padding: 24, gap: 20, paddingBottom: 40 },
+  content: { padding: 24, gap: 20, paddingBottom: 108 },
   title: {
     fontSize: 28,
     lineHeight: 34,

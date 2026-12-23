@@ -5,7 +5,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import type { Trip, Earnings } from '@biyahe/shared';
 import { Screen } from '../components/Screen';
-import { BottomTabBar } from '../components/BottomTabBar';
 import { Button, Field, Notice } from '../components/Controls';
 import { LoadingState } from '../components/LoadingState';
 import { api } from '../data/api';
@@ -32,23 +31,9 @@ export default function HistoryPage() {
   if (!user) return <Redirect href="/(auth)/login" />;
 
   const isDriver = user.role === 'driver';
-  const footer = (
-    <BottomTabBar
-      items={[
-        { key: 'history', label: 'History', active: true, onPress: () => {} },
-        {
-          key: isDriver ? 'drive' : 'ride',
-          label: isDriver ? 'Drive' : 'Ride',
-          featured: true,
-          onPress: () => router.replace('/'),
-        },
-        { key: 'profile', label: 'Profile', onPress: () => router.replace('/profile') },
-      ]}
-    />
-  );
 
   return (
-    <Screen back title="YOUR JOURNEYS" footer={footer}>
+    <Screen back title="YOUR JOURNEYS">
       <View style={{ gap: 4 }}>
         <Text style={ui.title}>{isDriver ? 'Daily Earnings' : 'Trip History'}</Text>
         <Text style={ui.body}>

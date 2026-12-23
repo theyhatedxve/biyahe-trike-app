@@ -4,7 +4,6 @@ import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import type { Discount } from '@biyahe/shared';
 import RouteMap from '../components/RouteMap';
-import { BottomTabBar } from '../components/BottomTabBar';
 import { Button, Choice, Notice } from '../components/Controls';
 import { DraggableMapSheet } from '../components/DraggableMapSheet';
 import { LocationPicker } from '../components/LocationPicker';
@@ -40,10 +39,11 @@ export default function PassengerPage() {
   } = booking;
 
   return (
-    <SafeAreaView style={ui.page} edges={['top', 'bottom']}>
+    <SafeAreaView style={ui.page} edges={['top']}>
       <DraggableMapSheet
         defaultMapHeight={285}
         peekLabel="Where are you going?"
+        hasFloatingNav
         map={
           <View style={styles.mapFill}>
             <RouteMap
@@ -131,18 +131,6 @@ export default function PassengerPage() {
           }}
         />
       </DraggableMapSheet>
-
-      <BottomTabBar
-        items={[
-          { key: 'history', label: 'History', onPress: () => router.push('/history') },
-          { key: 'ride', label: 'Ride', active: true, featured: true, onPress: () => {} },
-          {
-            key: 'profile',
-            label: 'Profile',
-            onPress: () => router.push(session ? '/profile' : '/(auth)/login'),
-          },
-        ]}
-      />
 
       <LocationPicker
         field={picker}
