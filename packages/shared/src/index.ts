@@ -63,7 +63,10 @@ export const verificationSchema = z
     message: 'Give a reason so the driver knows what to correct.',
   });
 export const availabilitySchema = z.object({ isOnline: z.boolean() });
-export const locationSchema = pointSchema.omit({ label: true });
+export const locationSchema = z.object({
+  lat: z.number().min(-90).max(90),
+  lng: z.number().min(-180).max(180),
+});
 export const fareRulesSchema = z.object({
   baseFarePhp: z.coerce.number().min(5).max(500),
   baseDistanceKm: z.coerce.number().min(0.5).max(20),

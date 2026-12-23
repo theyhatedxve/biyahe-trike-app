@@ -106,9 +106,9 @@ export function DriverRequests({ online }: { online: boolean }) {
         <View style={styles.idleBox}>
           <Ionicons name="radio-outline" size={22} color={colors.primary} />
           <View style={{ flex: 1, gap: 2 }}>
-            <Text style={styles.idleTitle}>Dispatch active</Text>
+            <Text style={styles.idleTitle}>Auto-dispatch active</Text>
             <Text style={ui.caption}>
-              Keep Biyahe open. Nearby passenger requests appear here automatically.
+              Nearby passenger bookings are sent to you automatically based on your live location.
             </Text>
           </View>
         </View>
