@@ -63,7 +63,7 @@ export default function AboutPage() {
       </View>
 
       <View style={styles.footerCard}>
-        <Text style={styles.footerTitle}>Biyahe v0.1.0</Text>
+        <Text style={styles.footerTitle}>Biyahe v1.0.0</Text>
         <Text style={ui.caption}>Built for Calbayog City, Samar · Map data © OpenStreetMap</Text>
       </View>
     </Screen>

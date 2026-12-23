@@ -3,7 +3,7 @@
     "name": "Biyahe",
     "slug": "biyahe-trike-booking",
     "scheme": "biyahe",
-    "version": "0.1.0",
+    "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "icon": "../../assets/biyahe/png/app-icon.png",

@@ -207,7 +207,7 @@ export default function ProfilePage() {
 
       <DeleteAccountSection />
 
-      <Text style={styles.version}>Biyahe v0.1.0 · Calbayog City</Text>
+      <Text style={styles.version}>Biyahe v1.0.0 · Calbayog City</Text>
     </Screen>
   );
 }
