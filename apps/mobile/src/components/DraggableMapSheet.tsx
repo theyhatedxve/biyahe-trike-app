@@ -1,6 +1,5 @@
-import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import {
-  PanResponder,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -9,8 +8,10 @@ import {
   type LayoutChangeEvent,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   ReduceMotion,
+  runOnJS,
   useAnimatedStyle,
   useSharedValue,
   withSpring,
@@ -19,7 +20,12 @@ import { colors } from '../theme/tokens';
 
 const PEEK_HEIGHT = 64;
 const PEEK_WITH_NAV = 152;
-const SPRING = { damping: 22, stiffness: 210, mass: 0.9, reduceMotion: ReduceMotion.System };
+const SPRING_BASE = {
+  damping: 26,
+  stiffness: 260,
+  mass: 0.85,
+  reduceMotion: ReduceMotion.System,
+};
 
 export function DraggableMapSheet({
   map,
@@ -34,97 +40,122 @@ export function DraggableMapSheet({
   defaultMapHeight?: number;
   hasFloatingNav?: boolean;
 }) {
+  const expandedY = Math.max(120, defaultMapHeight - 22);
   const peekHeight = hasFloatingNav ? PEEK_WITH_NAV : PEEK_HEIGHT;
-  const [fullMap, setFullMap] = useState(false);
-  const fullMapRef = useRef(false);
-  const containerHeight = useRef(640);
-  const startHeight = useRef(defaultMapHeight);
-  const mapHeight = useSharedValue(defaultMapHeight);
 
-  const snapTo = (expandFull: boolean) => {
-    fullMapRef.current = expandFull;
-    setFullMap(expandFull);
-    const maxMap = Math.max(defaultMapHeight + 120, containerHeight.current - peekHeight);
-    mapHeight.value = withSpring(expandFull ? maxMap : defaultMapHeight, SPRING);
+  const [fullMap, setFullMap] = useState(false);
+  const collapsedY = useSharedValue(expandedY + 260);
+  const translateY = useSharedValue(expandedY);
+  const startY = useSharedValue(expandedY);
+  const isCollapsed = useSharedValue(false);
+
+  const animateTo = (collapse: boolean, velocity = 0) => {
+    'worklet';
+    isCollapsed.value = collapse;
+    const target = collapse ? collapsedY.value : expandedY;
+    translateY.value = withSpring(target, { ...SPRING_BASE, velocity });
+    runOnJS(setFullMap)(collapse);
   };
 
   const onLayout = (event: LayoutChangeEvent) => {
     const h = event.nativeEvent.layout.height;
     if (h > 0) {
-      containerHeight.current = h;
-      if (fullMapRef.current) {
-        mapHeight.value = Math.max(defaultMapHeight + 120, h - peekHeight);
+      const nextCollapsed = Math.max(expandedY + 120, h - peekHeight);
+      collapsedY.value = nextCollapsed;
+      if (isCollapsed.value) {
+        translateY.value = nextCollapsed;
       }
     }
   };
 
-  const panResponder = useMemo(
+  const pan = useMemo(
     () =>
-      PanResponder.create({
-        onMoveShouldSetPanResponder: (_, gesture) => Math.abs(gesture.dy) > 6,
-        onPanResponderGrant: () => {
-          startHeight.current = mapHeight.value;
-        },
-        onPanResponderMove: (_, gesture) => {
-          const maxMap = Math.max(defaultMapHeight + 120, containerHeight.current - peekHeight);
-          const next = Math.min(maxMap, Math.max(defaultMapHeight - 40, startHeight.current + gesture.dy));
-          mapHeight.value = next;
-        },
-        onPanResponderRelease: (_, gesture) => {
-          const maxMap = Math.max(defaultMapHeight + 120, containerHeight.current - peekHeight);
-          const midpoint = (defaultMapHeight + maxMap) / 2;
-          if (gesture.vy > 0.35 || gesture.dy > 45) snapTo(true);
-          else if (gesture.vy < -0.35 || gesture.dy < -45) snapTo(false);
-          else snapTo(mapHeight.value > midpoint);
-        },
-      }),
-    [defaultMapHeight, peekHeight],
+      Gesture.Pan()
+        .activeOffsetY([-6, 6])
+        .onBegin(() => {
+          startY.value = translateY.value;
+        })
+        .onUpdate((event) => {
+          const raw = startY.value + event.translationY;
+          const minY = expandedY;
+          const maxY = collapsedY.value;
+          if (raw < minY) {
+            translateY.value = minY - Math.min(20, (minY - raw) * 0.25);
+          } else if (raw > maxY) {
+            translateY.value = maxY + Math.min(20, (raw - maxY) * 0.25);
+          } else {
+            translateY.value = raw;
+          }
+        })
+        .onEnd((event) => {
+          const midpoint = (expandedY + collapsedY.value) / 2;
+          const shouldCollapse =
+            event.velocityY > 450 ||
+            event.translationY > 55 ||
+            (event.velocityY > -450 && event.translationY > -55 && translateY.value > midpoint);
+          animateTo(shouldCollapse, event.velocityY);
+        }),
+    [expandedY],
   );
 
-  const animatedMapStyle = useAnimatedStyle(() => ({
-    height: mapHeight.value,
+  const animatedSheetStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: translateY.value }],
   }));
+
+  const toggle = () => {
+    const next = !isCollapsed.value;
+    isCollapsed.value = next;
+    setFullMap(next);
+    translateY.value = withSpring(next ? collapsedY.value : expandedY, SPRING_BASE);
+  };
 
   return (
     <View style={styles.root} onLayout={onLayout}>
-      <Animated.View style={[styles.mapWrap, animatedMapStyle]}>{map}</Animated.View>
+      <View style={StyleSheet.absoluteFill}>{map}</View>
 
-      <View style={styles.sheet}>
-        <View {...panResponder.panHandlers}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={fullMap ? 'Expand sheet' : 'Collapse sheet to full screen map'}
-            onPress={() => snapTo(!fullMapRef.current)}
-            style={styles.handleHit}
-          >
-            <View style={styles.handle} />
-            {fullMap && (
-              <View style={styles.peekRow}>
-                <Ionicons name="chevron-up" size={16} color={colors.primary} />
-                <Text style={styles.peekText}>{peekLabel}</Text>
-              </View>
-            )}
-          </Pressable>
-        </View>
+      <Animated.View style={[styles.sheet, animatedSheetStyle]}>
+        <GestureDetector gesture={pan}>
+          <View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={fullMap ? 'Expand sheet' : 'Collapse sheet to full screen map'}
+              onPress={toggle}
+              style={styles.handleHit}
+            >
+              <View style={styles.handle} />
+              {fullMap && (
+                <View style={styles.peekRow}>
+                  <Ionicons name="chevron-up" size={16} color={colors.primary} />
+                  <Text style={styles.peekText}>{peekLabel}</Text>
+                </View>
+              )}
+            </Pressable>
+          </View>
+        </GestureDetector>
 
         <ScrollView
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={styles.sheetContent}
+          contentContainerStyle={[
+            styles.sheetContent,
+            { paddingBottom: expandedY + (hasFloatingNav ? 104 : 32) },
+          ]}
           scrollEnabled={!fullMap}
         >
           {children}
         </ScrollView>
-      </View>
+      </Animated.View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1 },
-  mapWrap: { backgroundColor: '#E6F0EC', overflow: 'hidden' },
+  root: { flex: 1, overflow: 'hidden', backgroundColor: '#E6F0EC' },
   sheet: {
-    flex: 1,
-    marginTop: -22,
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 0,
+    bottom: 0,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     backgroundColor: colors.surface,
@@ -152,7 +183,6 @@ const styles = StyleSheet.create({
   sheetContent: {
     paddingHorizontal: 24,
     paddingTop: 4,
-    paddingBottom: 100,
     gap: 16,
   },
 });
