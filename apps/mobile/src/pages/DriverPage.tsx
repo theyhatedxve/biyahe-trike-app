@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -7,10 +8,18 @@ import { landmarks, type DriverProfile } from '@biyahe/shared';
 import RouteMap from '../components/RouteMap';
 import { Brand } from '../components/Screen';
 import { BottomTabBar } from '../components/BottomTabBar';
+import { ClockPill } from '../components/ClockPill';
 import { PlateBadge, StatusBadge } from '../components/Badges';
 import { Button, Notice } from '../components/Controls';
 import { DriverRequests } from '../components/DriverRequests';
+import { DriverShiftCard, type ShiftAction } from '../components/DriverShiftCard';
 import { api } from '../data/api';
+import {
+  EMPTY_SHIFT,
+  loadDriverShift,
+  saveDriverShift,
+  type DriverShift,
+} from '../data/driverShift';
 import { getCurrentCoords } from '../features/getCurrentCoords';
 import { useDriverPresence } from '../features/useDriverLocation';
 import { useAuth } from '../store/auth';
@@ -20,6 +29,7 @@ export default function DriverPage() {
   const client = useQueryClient();
   const userId = useAuth((state) => state.session?.user.id);
   const gpsError = useDriverPresence((state) => state.error);
+  const [shift, setShift] = useState<DriverShift>(EMPTY_SHIFT);
 
   const profile = useQuery({
     queryKey: ['driver', userId],
@@ -27,16 +37,48 @@ export default function DriverPage() {
   });
   const driver = profile.data;
 
-  const toggle = useMutation({
-    mutationFn: async () => {
-      if (!driver?.isOnline) {
-        const coords = await getCurrentCoords('Allow location access before going online.');
+  useEffect(() => {
+    if (!userId) return;
+    void loadDriverShift(userId).then((saved) => {
+      if (driver?.isOnline && saved.status !== 'active') {
+        const synced: DriverShift = {
+          ...saved,
+          status: 'active',
+          startedAt: saved.startedAt || new Date().toISOString(),
+        };
+        setShift(synced);
+        void saveDriverShift(userId, synced);
+      } else {
+        setShift(saved);
+      }
+    });
+  }, [userId, driver?.isOnline]);
+
+  const shiftMutation = useMutation({
+    mutationFn: async (action: ShiftAction) => {
+      const goingOnline = action === 'start' || action === 'resume';
+      if (goingOnline) {
+        const coords = await getCurrentCoords('Allow location access before starting a trip.');
         await api('/drivers/location', 'PATCH', { lat: coords.latitude, lng: coords.longitude });
       }
-      return api<DriverProfile>('/drivers/availability', 'PATCH', { isOnline: !driver?.isOnline });
+      const updated = await api<DriverProfile>('/drivers/availability', 'PATCH', {
+        isOnline: goingOnline,
+      });
+      return { action, updated };
     },
-    onSuccess: (value) => {
-      client.setQueryData(['driver', userId], value);
+    onSuccess: ({ action, updated }) => {
+      client.setQueryData(['driver', userId], updated);
+      const now = new Date().toISOString();
+      const next: DriverShift =
+        action === 'start'
+          ? { status: 'active', startedAt: now, pausedAt: null, finishedAt: null }
+          : action === 'pause'
+            ? { ...shift, status: 'paused', pausedAt: now }
+            : action === 'resume'
+              ? { ...shift, status: 'active', pausedAt: null }
+              : { status: 'idle', startedAt: null, pausedAt: null, finishedAt: now };
+      setShift(next);
+      if (userId) void saveDriverShift(userId, next);
     },
   });
 
@@ -54,7 +96,10 @@ export default function DriverPage() {
     <SafeAreaView style={ui.page} edges={['top', 'bottom']}>
       <View style={styles.topBar}>
         <Brand size="sm" />
-        {driver ? <PlateBadge plate={driver.plateNumber} /> : null}
+        <View style={styles.topRight}>
+          <ClockPill />
+          {driver ? <PlateBadge plate={driver.plateNumber} /> : null}
+        </View>
       </View>
 
       <ScrollView contentContainerStyle={{ flexGrow: 1, paddingBottom: 20 }}>
@@ -75,7 +120,7 @@ export default function DriverPage() {
             <Text style={ui.title}>Start driving with Biyahe</Text>
             <Text style={ui.body}>
               Submit your tricycle plate and ID details. Calbayog TODA Admins will verify your
-              credentials before you can go online.
+              credentials before you can start a trip.
             </Text>
             <Button
               title="Start driver application"
@@ -95,7 +140,7 @@ export default function DriverPage() {
             <View style={ui.card}>
               <StepRow label="Application submitted" status="Done" color={colors.success} />
               <StepRow label="Plate & TODA zone check" status="In review" color={colors.warning} />
-              <StepRow label="Go online & accept trips" status="Locked" color={colors.subtle} />
+              <StepRow label="Start & accept trips" status="Locked" color={colors.subtle} />
             </View>
             <Button
               title="Refresh status"
@@ -131,32 +176,29 @@ export default function DriverPage() {
               <View style={styles.mapBadge}>
                 <StatusBadge
                   dot
-                  tone={driver.isOnline ? 'success' : 'neutral'}
-                  label={driver.isOnline ? 'You’re Online' : 'Offline'}
+                  tone={
+                    driver.isOnline ? 'success' : shift.status === 'paused' ? 'warning' : 'neutral'
+                  }
+                  label={
+                    driver.isOnline
+                      ? 'On Shift'
+                      : shift.status === 'paused'
+                        ? 'On Break'
+                        : 'Off Shift'
+                  }
                 />
               </View>
             </View>
 
             <View style={styles.sheet}>
               <View style={styles.handle} />
-              <View style={styles.statusHeader}>
-                <View style={{ flex: 1, gap: 3 }}>
-                  <Text style={styles.sheetTitle}>
-                    {driver.isOnline ? 'Waiting for passengers' : 'Ready to drive?'}
-                  </Text>
-                  <Text style={ui.caption}>{driver.todaZone}</Text>
-                </View>
-              </View>
-
-              <Notice message={toggle.error?.message || gpsError} />
-
-              <Button
-                title={driver.isOnline ? 'Go offline' : 'Go online'}
-                secondary={driver.isOnline}
-                loading={toggle.isPending}
-                onPress={() => toggle.mutate()}
+              <DriverShiftCard
+                shift={shift}
+                todaZone={driver.todaZone}
+                loading={shiftMutation.isPending}
+                error={shiftMutation.error?.message || gpsError}
+                onAction={(action) => shiftMutation.mutate(action)}
               />
-
               <DriverRequests online={driver.isOnline} />
             </View>
           </>
@@ -178,7 +220,7 @@ function StepRow({ label, status, color }: { label: string; status: string; colo
 
 const styles = StyleSheet.create({
   topBar: {
-    paddingHorizontal: 24,
+    paddingHorizontal: 20,
     paddingVertical: 10,
     flexDirection: 'row',
     alignItems: 'center',
@@ -187,7 +229,8 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: colors.line,
   },
-  map: { height: 240, backgroundColor: '#E6F0EC' },
+  topRight: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  map: { height: 230, backgroundColor: '#E6F0EC' },
   mapBadge: { position: 'absolute', top: 14, left: 20 },
   sheet: {
     flex: 1,
@@ -211,8 +254,6 @@ const styles = StyleSheet.create({
     borderRadius: 2,
     alignSelf: 'center',
   },
-  statusHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  sheetTitle: { fontSize: 22, fontWeight: '800', letterSpacing: -0.4, color: colors.ink },
   iconBox: {
     width: 60,
     height: 60,
