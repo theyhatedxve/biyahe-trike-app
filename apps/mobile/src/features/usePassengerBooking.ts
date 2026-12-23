@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
   landmarks,
@@ -24,6 +24,28 @@ export function usePassengerBooking() {
   const [requested, setRequested] = useState(false);
   const [locationError, setLocationError] = useState('');
   const [locating, setLocating] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    void getCurrentCoords('Location permission is off.')
+      .then((coords) => {
+        if (!active) return;
+        const point: Point = {
+          lat: coords.latitude,
+          lng: coords.longitude,
+          label: 'My current location',
+        };
+        if (!pointSchema.safeParse(point).success) return;
+        setPickup(point);
+        void reverseGeocodeCalbayog(point.lat, point.lng).then((resolved) => {
+          if (active && resolved) setPickup({ ...point, label: resolved });
+        });
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const estimate = useQuery({
     queryKey: ['estimate', session?.user.id, pickup, dropoff, discountType],

@@ -74,14 +74,21 @@ export function TripActions({ trip, offline }: { trip: Trip; offline: boolean })
       {['requested', 'matched'].includes(trip.status) && (
         <>
           {cancelOpen && (
-            <Field
-              label="Why are you cancelling?"
-              placeholder="A short reason helps everyone"
-              value={reason}
-              onChangeText={setReason}
-              maxLength={240}
-              multiline
-            />
+            <>
+              {user?.id === trip.passengerId && (
+                <Text style={ui.caption}>
+                  Passengers can cancel up to 2 rides per day to prevent fake bookings.
+                </Text>
+              )}
+              <Field
+                label="Why are you cancelling?"
+                placeholder="A short reason helps everyone"
+                value={reason}
+                onChangeText={setReason}
+                maxLength={240}
+                multiline
+              />
+            </>
           )}
           <Button
             title={cancelOpen ? 'Confirm cancellation' : 'Cancel ride'}

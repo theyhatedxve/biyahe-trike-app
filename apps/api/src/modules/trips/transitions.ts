@@ -83,6 +83,20 @@ export async function transitionTrip(
         [id],
       );
     if (action === 'cancel') {
+      if (user.id === trip.passenger_id) {
+        const countRes = await client.query<{ count: number }>(
+          `SELECT COUNT(*)::int AS count FROM trip_status_logs
+          WHERE actor_id=$1 AND to_status='cancelled'
+            AND COALESCE(note,'') <> 'No driver available within the search window'
+            AND created_at >= date_trunc('day', now() AT TIME ZONE 'Asia/Manila') AT TIME ZONE 'Asia/Manila'`,
+          [user.id],
+        );
+        if ((countRes.rows[0]?.count ?? 0) >= 2) {
+          throw new HTTPException(429, {
+            message: 'You have reached the limit of 2 passenger cancellations today.',
+          });
+        }
+      }
       await client.query(
         "UPDATE trips SET status='cancelled',cancelled_at=now(),cancel_reason=$2,updated_at=now() WHERE id=$1",
         [id, reason],
