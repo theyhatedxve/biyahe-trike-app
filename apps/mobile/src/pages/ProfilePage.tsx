@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Redirect, router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useMutation, useQuery } from '@tanstack/react-query';
@@ -183,6 +183,21 @@ export default function ProfilePage() {
 
       <Button title="Save changes" loading={save.isPending} onPress={() => save.mutate(undefined)} />
 
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => router.push('/about')}
+        style={({ pressed }) => [styles.aboutRow, pressed && { opacity: 0.75 }]}
+      >
+        <View style={styles.aboutIcon}>
+          <Ionicons name="information-circle-outline" size={20} color={colors.primary} />
+        </View>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={styles.aboutTitle}>About Biyahe</Text>
+          <Text style={ui.caption}>Data & privacy disclaimer, app info</Text>
+        </View>
+        <Ionicons name="chevron-forward" size={18} color={colors.subtle} />
+      </Pressable>
+
       <Button
         title="Log out"
         variant="danger"
@@ -237,5 +252,25 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '600',
   },
+  aboutRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: colors.surface,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: colors.line,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+  },
+  aboutIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    backgroundColor: colors.pale,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  aboutTitle: { fontSize: 15, fontWeight: '700', color: colors.ink },
   version: { textAlign: 'center', fontSize: 12, color: colors.subtle, marginTop: 4 },
 });
