@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Redirect, router } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import type { Discount, User } from '@biyahe/shared';
 import { Screen } from '../components/Screen';
 import { BottomTabBar } from '../components/BottomTabBar';
+import { StatusBadge } from '../components/Badges';
 import { Button, Choice, Field, Notice } from '../components/Controls';
 import { api } from '../data/api';
 import { queryClient } from '../data/query';
@@ -59,6 +61,12 @@ export default function ProfilePage() {
 
   if (!session) return <Redirect href="/(auth)/login" />;
   const isPassenger = session.user.role === 'passenger';
+  const roleLabel =
+    session.user.role === 'driver'
+      ? 'Trike Driver'
+      : session.user.role === 'admin'
+        ? 'TODA Admin'
+        : 'Passenger';
 
   const footer =
     session.user.role !== 'admin' ? (
@@ -77,13 +85,14 @@ export default function ProfilePage() {
 
   return (
     <Screen back title="PROFILE" footer={footer}>
-      <View style={styles.identity}>
+      <View style={styles.identityCard}>
         <View style={styles.avatar}>
           <Text style={styles.avatarText}>{initials(name || session.user.fullName)}</Text>
         </View>
-        <View style={{ flex: 1, gap: 2 }}>
+        <View style={{ flex: 1, gap: 4 }}>
           <Text style={styles.name}>{name || session.user.fullName}</Text>
           <Text style={styles.email}>{session.user.email}</Text>
+          <StatusBadge tone="success" label={roleLabel} />
         </View>
       </View>
 
@@ -102,17 +111,21 @@ export default function ProfilePage() {
           <>
             <View style={ui.divider} />
             <View style={styles.infoRow}>
-              <Text style={styles.infoLabel}>Mobile number</Text>
+              <View style={styles.infoLeft}>
+                <Ionicons name="call-outline" size={16} color={colors.subtle} />
+                <Text style={styles.infoLabel}>Mobile number</Text>
+              </View>
               <Text style={styles.infoValue}>{profile.data.phone}</Text>
             </View>
           </>
         ) : null}
         <View style={ui.divider} />
         <View style={styles.infoRow}>
-          <Text style={styles.infoLabel}>Account role</Text>
-          <Text style={styles.infoValue}>
-            {session.user.role.charAt(0).toUpperCase() + session.user.role.slice(1)}
-          </Text>
+          <View style={styles.infoLeft}>
+            <Ionicons name="shield-checkmark-outline" size={16} color={colors.subtle} />
+            <Text style={styles.infoLabel}>Account status</Text>
+          </View>
+          <Text style={styles.infoValue}>Active</Text>
         </View>
       </View>
 
@@ -157,17 +170,26 @@ export default function ProfilePage() {
 }
 
 const styles = StyleSheet.create({
-  identity: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  identityCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16,
+    backgroundColor: colors.surface,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: colors.line,
+    padding: 18,
+  },
   avatar: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
+    width: 58,
+    height: 58,
+    borderRadius: 29,
     backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarText: { fontSize: 18, fontWeight: '700', color: colors.surface },
-  name: { fontSize: 22, fontWeight: '800', letterSpacing: -0.3, color: colors.ink },
+  avatarText: { fontSize: 19, fontWeight: '700', color: colors.surface },
+  name: { fontSize: 20, fontWeight: '800', letterSpacing: -0.3, color: colors.ink },
   email: { fontSize: 13, color: colors.muted },
   infoRow: {
     flexDirection: 'row',
@@ -175,9 +197,17 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     minHeight: 32,
   },
+  infoLeft: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   infoLabel: { fontSize: 14, fontWeight: '600', color: colors.ink },
   infoValue: { fontSize: 13, fontWeight: '600', color: colors.primary },
   sectionLabel: { fontSize: 13, fontWeight: '600', color: colors.muted },
-  saved: { color: colors.success, fontWeight: '600', fontSize: 13 },
-  version: { textAlign: 'center', fontSize: 12, color: colors.subtle, marginTop: 8 },
+  saved: {
+    backgroundColor: colors.successBg,
+    color: colors.success,
+    padding: 12,
+    borderRadius: 12,
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  version: { textAlign: 'center', fontSize: 12, color: colors.subtle, marginTop: 4 },
 });

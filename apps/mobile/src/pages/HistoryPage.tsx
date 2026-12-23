@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router, Redirect } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import type { Trip, Earnings } from '@biyahe/shared';
 import { Screen } from '../components/Screen';
@@ -43,7 +44,7 @@ export default function HistoryPage() {
 
   return (
     <Screen back title="YOUR JOURNEYS" footer={footer}>
-      <View style={{ gap: 6 }}>
+      <View style={{ gap: 4 }}>
         <Text style={ui.title}>{isDriver ? 'Daily Earnings' : 'Trip History'}</Text>
         <Text style={ui.body}>
           {isDriver
@@ -54,15 +55,22 @@ export default function HistoryPage() {
 
       {isDriver && (
         <View style={styles.earningsCard}>
-          <Text style={styles.earningsLabel}>Cash total · Philippine time</Text>
-          <Text style={[styles.earningsAmount, ui.tabular]}>
-            ₱{earnings.data?.cashPhp ?? '—'}
-          </Text>
-          <Text style={styles.earningsSub}>
-            {earnings.data?.tripCount ?? '—'} completed trips · 0% platform cut
-          </Text>
+          <View style={styles.earningsTop}>
+            <View style={{ gap: 4 }}>
+              <Text style={styles.earningsLabel}>Cash collected</Text>
+              <Text style={[styles.earningsAmount, ui.tabular]}>
+                ₱{earnings.data?.cashPhp ?? '0'}
+              </Text>
+            </View>
+            <View style={styles.tripCountPill}>
+              <Text style={styles.tripCountText}>
+                {earnings.data?.tripCount ?? 0} trips
+              </Text>
+            </View>
+          </View>
+          <Text style={styles.earningsSub}>0% platform cut · Philippine time</Text>
           <Field
-            label="Earnings date (YYYY-MM-DD)"
+            label="Filter date (YYYY-MM-DD)"
             value={date}
             onChangeText={setDate}
             keyboardType="numbers-and-punctuation"
@@ -80,54 +88,65 @@ export default function HistoryPage() {
       <Notice message={history.error?.message} />
       {history.isPending && <LoadingState label="Loading ride history" />}
       {history.data?.length === 0 && (
-        <View style={ui.card}>
+        <View style={styles.emptyCard}>
+          <Ionicons name="receipt-outline" size={26} color={colors.subtle} />
           <Text style={ui.heading}>No rides yet</Text>
-          <Text style={ui.body}>Completed and cancelled rides will appear here.</Text>
+          <Text style={ui.caption}>Completed and cancelled rides will appear here.</Text>
         </View>
       )}
 
-      <View style={styles.list}>
-        {history.data?.map((trip, idx) => {
-          const cancelled = trip.status === 'cancelled';
-          const dateLabel = new Date(trip.requestedAt).toLocaleDateString('en-PH', {
-            timeZone: 'Asia/Manila',
-            month: 'short',
-            day: 'numeric',
-          });
-          return (
-            <View key={trip.id}>
-              {idx > 0 && <View style={ui.divider} />}
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => router.push({ pathname: '/trip/[id]', params: { id: trip.id } })}
-                style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]}
-              >
-                <View style={{ flex: 1, gap: 4 }}>
-                  <Text numberOfLines={1} style={styles.routeTitle}>
-                    {trip.pickup.label} → {trip.dropoff.label}
-                  </Text>
-                  <Text numberOfLines={1} style={styles.rowMeta}>
-                    {dateLabel} · {trip.plateNumber || 'No driver assigned'}
-                  </Text>
-                </View>
-                <View style={{ alignItems: 'flex-end', gap: 3 }}>
-                  <Text style={[styles.rowFare, ui.tabular]}>
-                    ₱{trip.finalFarePhp ?? trip.estimatedFarePhp}
-                  </Text>
-                  <Text
-                    style={[
-                      styles.rowStatus,
-                      { color: cancelled ? colors.danger : colors.success },
-                    ]}
-                  >
-                    {trip.status.charAt(0).toUpperCase() + trip.status.slice(1)}
-                  </Text>
-                </View>
-              </Pressable>
-            </View>
-          );
-        })}
-      </View>
+      {history.data && history.data.length > 0 && (
+        <View style={styles.list}>
+          {history.data.map((trip, idx) => {
+            const cancelled = trip.status === 'cancelled';
+            const completed = trip.status === 'completed';
+            const dateLabel = new Date(trip.requestedAt).toLocaleDateString('en-PH', {
+              timeZone: 'Asia/Manila',
+              month: 'short',
+              day: 'numeric',
+            });
+            return (
+              <View key={trip.id}>
+                {idx > 0 && <View style={ui.divider} />}
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => router.push({ pathname: '/trip/[id]', params: { id: trip.id } })}
+                  style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]}
+                >
+                  <View style={{ flex: 1, gap: 4 }}>
+                    <Text numberOfLines={1} style={styles.routeTitle}>
+                      {trip.pickup.label} → {trip.dropoff.label}
+                    </Text>
+                    <Text numberOfLines={1} style={styles.rowMeta}>
+                      {dateLabel} · {trip.plateNumber || 'Unassigned'}
+                    </Text>
+                  </View>
+                  <View style={{ alignItems: 'flex-end', gap: 3 }}>
+                    <Text style={[styles.rowFare, ui.tabular]}>
+                      ₱{trip.finalFarePhp ?? trip.estimatedFarePhp}
+                    </Text>
+                    <Text
+                      style={[
+                        styles.rowStatus,
+                        {
+                          color: cancelled
+                            ? colors.danger
+                            : completed
+                              ? colors.success
+                              : colors.warning,
+                        },
+                      ]}
+                    >
+                      {trip.status.charAt(0).toUpperCase() + trip.status.slice(1)}
+                    </Text>
+                  </View>
+                  <Ionicons name="chevron-forward" size={16} color={colors.borderStrong} />
+                </Pressable>
+              </View>
+            );
+          })}
+        </View>
+      )}
 
       <View style={ui.row}>
         <View style={{ flex: 1 }}>
@@ -156,30 +175,42 @@ const styles = StyleSheet.create({
     backgroundColor: colors.pale,
     borderRadius: 20,
     padding: 20,
-    gap: 10,
+    gap: 12,
   },
+  earningsTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
   earningsLabel: { fontSize: 13, fontWeight: '600', color: colors.dark },
-  earningsAmount: {
-    fontSize: 44,
-    fontWeight: '800',
-    letterSpacing: -1,
-    color: colors.ink,
+  earningsAmount: { fontSize: 42, fontWeight: '800', letterSpacing: -1, color: colors.ink },
+  tripCountPill: {
+    backgroundColor: colors.surface,
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
   },
-  earningsSub: { fontSize: 13, fontWeight: '500', color: colors.primary, marginBottom: 4 },
+  tripCountText: { fontSize: 12, fontWeight: '700', color: colors.dark },
+  earningsSub: { fontSize: 12, fontWeight: '600', color: colors.primary },
+  emptyCard: {
+    backgroundColor: colors.surface,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: colors.line,
+    padding: 24,
+    alignItems: 'center',
+    gap: 6,
+  },
   list: {
     backgroundColor: colors.surface,
     borderRadius: 18,
     borderWidth: 1,
     borderColor: colors.line,
-    paddingHorizontal: 18,
+    paddingHorizontal: 16,
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: 16,
-    gap: 12,
-    minHeight: 74,
+    paddingVertical: 14,
+    gap: 10,
+    minHeight: 72,
   },
   routeTitle: { fontSize: 15, fontWeight: '700', color: colors.ink },
   rowMeta: { fontSize: 12, color: colors.subtle },

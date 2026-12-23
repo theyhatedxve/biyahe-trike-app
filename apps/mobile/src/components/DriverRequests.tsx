@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Trip, TripOffer } from '@biyahe/shared';
 import { api } from '../data/api';
@@ -64,13 +65,19 @@ export function DriverRequests({ online }: { online: boolean }) {
           </View>
 
           <View style={styles.routeBox}>
-            <Text numberOfLines={1} style={[styles.routeText, { color: colors.primary }]}>
-              PICKUP · {offer.trip.pickup.label}
-            </Text>
+            <View style={styles.routeRow}>
+              <View style={[styles.dot, { backgroundColor: colors.primary }]} />
+              <Text numberOfLines={1} style={[styles.routeText, { color: colors.primary }]}>
+                PICKUP · {offer.trip.pickup.label}
+              </Text>
+            </View>
             <View style={ui.divider} />
-            <Text numberOfLines={1} style={[styles.routeText, { color: colors.ink }]}>
-              DROPOFF · {offer.trip.dropoff.label}
-            </Text>
+            <View style={styles.routeRow}>
+              <View style={[styles.dot, { backgroundColor: colors.amber }]} />
+              <Text numberOfLines={1} style={[styles.routeText, { color: colors.ink }]}>
+                DROPOFF · {offer.trip.dropoff.label}
+              </Text>
+            </View>
           </View>
 
           <Text style={ui.caption}>
@@ -96,11 +103,14 @@ export function DriverRequests({ online }: { online: boolean }) {
           </View>
         </View>
       ) : (
-        <View style={ui.card}>
-          <Text style={ui.heading}>Ready for the next ride</Text>
-          <Text style={ui.body}>
-            Keep the app open. Requests from nearby passengers will appear here.
-          </Text>
+        <View style={styles.idleBox}>
+          <Ionicons name="radio-outline" size={22} color={colors.primary} />
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={styles.idleTitle}>Dispatch active</Text>
+            <Text style={ui.caption}>
+              Keep Biyahe open. Nearby passenger requests appear here automatically.
+            </Text>
+          </View>
         </View>
       )}
     </MotionPanel>
@@ -111,29 +121,37 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.surface,
     borderRadius: 20,
-    borderWidth: 1,
-    borderColor: colors.line,
+    borderWidth: 1.5,
+    borderColor: colors.primary,
     padding: 18,
     gap: 14,
   },
-  header: {
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  title: { fontSize: 20, fontWeight: '800', color: colors.ink, letterSpacing: -0.3 },
+  meta: { fontSize: 13, fontWeight: '500', color: colors.muted },
+  fare: { fontSize: 32, fontWeight: '800', color: colors.primary, letterSpacing: -0.7 },
+  routeBox: {
+    backgroundColor: colors.background,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: colors.line,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    gap: 10,
+  },
+  routeRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  dot: { width: 8, height: 8, borderRadius: 4 },
+  routeText: { flex: 1, fontSize: 13, fontWeight: '600' },
+  actions: { flexDirection: 'row', gap: 12 },
+  idleBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
     gap: 12,
-  },
-  title: { fontSize: 22, fontWeight: '800', color: colors.ink, letterSpacing: -0.3 },
-  meta: { fontSize: 13, fontWeight: '500', color: colors.muted },
-  fare: { fontSize: 30, fontWeight: '800', color: colors.primary, letterSpacing: -0.6 },
-  routeBox: {
     backgroundColor: colors.background,
     borderRadius: 16,
     borderWidth: 1,
     borderColor: colors.line,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    gap: 10,
+    padding: 16,
   },
-  routeText: { fontSize: 13, fontWeight: '600' },
-  actions: { flexDirection: 'row', gap: 12 },
+  idleTitle: { fontSize: 15, fontWeight: '700', color: colors.ink },
 });
