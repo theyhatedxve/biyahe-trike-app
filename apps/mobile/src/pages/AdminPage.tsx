@@ -7,12 +7,14 @@ import type { DriverProfile } from '@biyahe/shared';
 import { Screen } from '../components/Screen';
 import { PlateBadge, StatusBadge } from '../components/Badges';
 import { Button, Notice } from '../components/Controls';
+import { AdminCreateDriver } from '../components/AdminCreateDriver';
 import { DriverReview } from '../components/DriverReview';
 import { api } from '../data/api';
 import { colors, ui } from '../theme/tokens';
 
 export default function AdminPage() {
   const [selected, setSelected] = useState<string | null>(null);
+  const [creating, setCreating] = useState(false);
   const [offset, setOffset] = useState(0);
 
   const queue = useQuery({
@@ -26,10 +28,12 @@ export default function AdminPage() {
     <Screen title="TODA ADMIN">
       <View style={styles.headerRow}>
         <View style={{ flex: 1, gap: 2 }}>
-          <Text style={ui.title}>{selected ? 'Review Driver' : 'Driver Approvals'}</Text>
+          <Text style={ui.title}>
+            {creating ? 'Create Driver' : selected ? 'Review Driver' : 'Driver Approvals'}
+          </Text>
           <Text style={ui.caption}>Calbayog TODA Admin</Text>
         </View>
-        {!selected && (
+        {!selected && !creating && (
           <StatusBadge
             tone={pendingCount > 0 ? 'warning' : 'success'}
             label={`${pendingCount} pending`}
@@ -37,10 +41,14 @@ export default function AdminPage() {
         )}
       </View>
 
-      {selected ? (
+      {creating ? (
+        <AdminCreateDriver onClose={() => setCreating(false)} />
+      ) : selected ? (
         <DriverReview key={selected} id={selected} onClose={() => setSelected(null)} />
       ) : (
         <>
+          <Button title="+ Create Driver Account" onPress={() => setCreating(true)} />
+
           {queue.isPending && <Text style={ui.body}>Loading the review queue…</Text>}
           <Notice message={queue.error?.message} />
 
@@ -49,7 +57,8 @@ export default function AdminPage() {
               <Ionicons name="checkmark-done-outline" size={32} color={colors.primary} />
               <Text style={ui.heading}>All caught up</Text>
               <Text style={ui.body}>
-                No pending applications on this page. New submissions will appear here.
+                No pending applications on this page. Use Create Driver Account above to issue a
+                verified driver login.
               </Text>
             </View>
           )}
@@ -96,18 +105,18 @@ export default function AdminPage() {
               />
             </View>
           </View>
+
+          <Button
+            title="Refresh queue"
+            secondary
+            loading={queue.isFetching}
+            onPress={() => {
+              void queue.refetch();
+            }}
+          />
+          <Button title="Account & Sign out" secondary onPress={() => router.push('/profile')} />
         </>
       )}
-
-      <Button
-        title="Refresh queue"
-        secondary
-        loading={queue.isFetching}
-        onPress={() => {
-          void queue.refetch();
-        }}
-      />
-      <Button title="Account & Sign out" secondary onPress={() => router.push('/profile')} />
     </Screen>
   );
 }

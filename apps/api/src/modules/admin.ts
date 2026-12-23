@@ -1,14 +1,62 @@
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
-import { verificationSchema } from '@biyahe/shared';
+import { adminCreateDriverSchema, verificationSchema } from '@biyahe/shared';
 import { pool, transaction } from '../db/pool.js';
-import { decryptField } from '../lib/crypto.js';
+import { decryptField, encryptField, hashPassword, normalizePhone, phoneIndex } from '../lib/crypto.js';
 import { allowRoles, type ApiEnv } from '../middleware/security.js';
 import { driverView } from './drivers.js';
 
 export const admin = new Hono<ApiEnv>();
 admin.use('*', allowRoles('admin'));
+admin.post('/drivers', async (c) => {
+  const body = adminCreateDriverSchema.parse(await c.req.json());
+  const hash = await hashPassword(body.password);
+  const adminId = c.get('user').id;
+  const created = await transaction(async (client) => {
+    const userRes = await client.query(
+      `INSERT INTO users(full_name,email,phone_enc,phone_hash,password_hash,role)
+      VALUES($1,$2,$3,$4,$5,'driver') RETURNING id,full_name,email,role,discount_type`,
+      [
+        body.fullName,
+        body.email,
+        encryptField(normalizePhone(body.phone)),
+        phoneIndex(body.phone),
+        hash,
+      ],
+    );
+    const user = userRes.rows[0];
+    const driverRes = await client.query(
+      `INSERT INTO driver_profiles(
+        user_id,toda_zone,plate_number,license_no_enc,gov_id_enc,
+        verification_status,verified_by,verified_at
+      ) VALUES($1,$2,$3,$4,$5,'approved',$6,now()) RETURNING *`,
+      [
+        user.id,
+        body.todaZone,
+        body.plateNumber,
+        encryptField(body.licenseNo),
+        encryptField(body.govId),
+        adminId,
+      ],
+    );
+    await client.query(
+      "INSERT INTO admin_audit_logs(actor_id,subject_id,action,note) VALUES($1,$2,'create_driver',$3)",
+      [adminId, user.id, body.plateNumber],
+    );
+    return {
+      user: {
+        id: user.id,
+        fullName: user.full_name,
+        email: user.email,
+        role: user.role,
+        discountType: user.discount_type,
+      },
+      driver: driverView({ ...driverRes.rows[0], full_name: user.full_name }),
+    };
+  });
+  return c.json(created, 201);
+});
 admin.get('/drivers/pending', async (c) => {
   const limit = z.coerce.number().int().min(1).max(50).default(20).parse(c.req.query('limit'));
   const offset = z.coerce.number().int().min(0).max(100000).default(0).parse(c.req.query('offset'));

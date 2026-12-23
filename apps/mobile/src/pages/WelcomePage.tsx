@@ -1,29 +1,12 @@
-import { useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 import { Brand } from '../components/Screen';
 import { Button } from '../components/Controls';
 import { colors, ui } from '../theme/tokens';
 
-type RoleChoice = 'passenger' | 'driver';
-
-const roles: { value: RoleChoice; title: string; subtitle: string }[] = [
-  {
-    value: 'passenger',
-    title: 'I’m a Passenger',
-    subtitle: 'Book rides with fair upfront fares',
-  },
-  {
-    value: 'driver',
-    title: 'I’m a Trike Driver',
-    subtitle: 'Accept trips & track daily cash',
-  },
-];
-
 export default function WelcomePage() {
-  const [role, setRole] = useState<RoleChoice>('passenger');
-
   return (
     <SafeAreaView style={ui.page} edges={['top', 'bottom']}>
       <ScrollView contentContainerStyle={styles.container}>
@@ -40,42 +23,27 @@ export default function WelcomePage() {
         <View style={styles.copy}>
           <Text style={styles.headline}>Ride across Calbayog with certainty.</Text>
           <Text style={styles.subtitle}>
-            Book verified tricycles as a passenger or go online to accept local trips as a TODA
-            driver.
+            Book verified tricycles with fair upfront fares. Sign in with your passenger, driver,
+            or TODA admin account.
           </Text>
         </View>
 
-        <View style={styles.cards}>
-          {roles.map((item) => {
-            const active = role === item.value;
-            return (
-              <Pressable
-                key={item.value}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: active }}
-                onPress={() => setRole(item.value)}
-                style={({ pressed }) => [
-                  styles.roleCard,
-                  active && styles.roleCardActive,
-                  pressed && { opacity: 0.9 },
-                ]}
-              >
-                <View style={{ flex: 1, gap: 4 }}>
-                  <Text style={styles.roleTitle}>{item.title}</Text>
-                  <Text style={styles.roleSubtitle}>{item.subtitle}</Text>
-                </View>
-                <View style={[styles.radio, active && styles.radioActive]}>
-                  {active && <View style={styles.radioDot} />}
-                </View>
-              </Pressable>
-            );
-          })}
+        <View style={styles.featureCard}>
+          <View style={styles.featureIcon}>
+            <Ionicons name="shield-checkmark" size={22} color={colors.primary} />
+          </View>
+          <View style={{ flex: 1, gap: 4 }}>
+            <Text style={styles.featureTitle}>TODA-verified drivers</Text>
+            <Text style={styles.featureSub}>
+              Every driver account is licensed, plate-verified, and issued by Calbayog TODA Admin.
+            </Text>
+          </View>
         </View>
 
         <View style={styles.actions}>
           <Button
-            title="Create account"
-            onPress={() => router.push({ pathname: '/(auth)/register', params: { role } })}
+            title="Create passenger account"
+            onPress={() => router.push('/(auth)/register')}
           />
           <Button
             title="Log in to existing account"
@@ -118,55 +86,26 @@ const styles = StyleSheet.create({
     letterSpacing: -0.9,
     color: colors.ink,
   },
-  subtitle: {
-    fontSize: 15,
-    lineHeight: 23,
-    color: colors.muted,
-  },
-  cards: { gap: 12 },
-  roleCard: {
+  subtitle: { fontSize: 15, lineHeight: 23, color: colors.muted },
+  featureCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: colors.surface,
+    gap: 14,
+    backgroundColor: colors.pale,
     borderRadius: 18,
-    borderWidth: 1,
-    borderColor: colors.line,
     padding: 18,
-    minHeight: 82,
-    shadowColor: '#0F1729',
-    shadowOpacity: 0.04,
-    shadowRadius: 14,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 1,
   },
-  roleCardActive: {
-    borderWidth: 2,
-    borderColor: colors.primary,
-  },
-  roleTitle: { fontSize: 16, fontWeight: '700', color: colors.ink },
-  roleSubtitle: { fontSize: 13, color: colors.muted },
-  radio: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    borderWidth: 2,
-    borderColor: colors.borderStrong,
+  featureIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    backgroundColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  radioActive: { borderColor: colors.primary },
-  radioDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    backgroundColor: colors.primary,
-  },
+  featureTitle: { fontSize: 15, fontWeight: '700', color: colors.ink },
+  featureSub: { fontSize: 13, lineHeight: 19, color: colors.dark },
   actions: { gap: 12 },
-  explore: {
-    minHeight: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  explore: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   exploreText: { fontSize: 14, fontWeight: '600', color: colors.primary },
 });

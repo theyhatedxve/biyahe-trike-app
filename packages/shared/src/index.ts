@@ -18,7 +18,7 @@ export const loginSchema = z.object({
 export const registerSchema = loginSchema.extend({
   fullName: z.string().trim().min(2).max(100),
   phone: z.string().regex(/^(09\d{9}|\+639\d{9})$/, 'Use 09xxxxxxxxx or +639xxxxxxxxx.'),
-  role: z.enum(['passenger', 'driver']),
+  role: z.literal('passenger').default('passenger'),
 });
 export const refreshSchema = z.object({ refreshToken: z.string().min(40).max(200) });
 export const profileSchema = z.object({
@@ -45,6 +45,14 @@ export const applicationSchema = z.object({
   todaZone: z.string().trim().min(3).max(100),
   licenseNo: z.string().trim().min(6).max(40),
   govId: z.string().trim().min(6).max(60),
+});
+export const adminCreateDriverSchema = loginSchema.extend({
+  fullName: z.string().trim().min(2).max(100),
+  phone: z.string().regex(/^(09\d{9}|\+639\d{9})$/, 'Use 09xxxxxxxxx or +639xxxxxxxxx.'),
+  plateNumber: applicationSchema.shape.plateNumber,
+  todaZone: applicationSchema.shape.todaZone,
+  licenseNo: applicationSchema.shape.licenseNo,
+  govId: applicationSchema.shape.govId,
 });
 export const verificationSchema = z
   .object({

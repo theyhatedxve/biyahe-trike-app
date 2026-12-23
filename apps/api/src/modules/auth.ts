@@ -28,7 +28,7 @@ auth.post('/register', async (c) => {
         encryptField(normalizePhone(body.phone)),
         phoneIndex(body.phone),
         hash,
-        body.role,
+        'passenger',
       ],
     );
     return issueSession(client, result.rows[0]);

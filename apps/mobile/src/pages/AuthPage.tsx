@@ -1,29 +1,27 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useMutation } from '@tanstack/react-query';
 import { loginSchema, registerSchema, type Session } from '@biyahe/shared';
 import { Screen } from '../components/Screen';
-import { Button, Field, Notice, SegmentedControl } from '../components/Controls';
+import { Button, Field, Notice } from '../components/Controls';
 import { api } from '../data/api';
 import { useAuth } from '../store/auth';
 import { colors, ui } from '../theme/tokens';
 
 export default function AuthPage({ register = false }: { register?: boolean }) {
-  const params = useLocalSearchParams<{ role?: string }>();
-  const initialRole = params.role === 'driver' ? 'driver' : 'passenger';
   const [form, setForm] = useState({
     fullName: '',
     email: '',
     phone: '',
     password: '',
-    role: initialRole as 'passenger' | 'driver',
+    role: 'passenger' as const,
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [visible, setVisible] = useState(false);
 
-  const set = (key: keyof typeof form, value: string) => {
+  const set = (key: 'fullName' | 'email' | 'phone' | 'password', value: string) => {
     setForm((old) => ({ ...old, [key]: value }));
     setErrors({});
   };
@@ -67,24 +65,15 @@ export default function AuthPage({ register = false }: { register?: boolean }) {
   return (
     <Screen back>
       <View style={styles.headerCopy}>
-        <Text style={ui.title}>{register ? 'Create your account' : 'Log in to Biyahe'}</Text>
+        <Text style={ui.title}>
+          {register ? 'Create passenger account' : 'Log in to Biyahe'}
+        </Text>
         <Text style={ui.body}>
           {register
             ? 'Takes less than a minute to start riding.'
-            : 'Enter your account details to continue.'}
+            : 'Sign in with your passenger, driver, or admin credentials.'}
         </Text>
       </View>
-
-      {register && (
-        <SegmentedControl
-          value={form.role}
-          onChange={(v) => set('role', v)}
-          options={[
-            { value: 'passenger', label: 'Passenger' },
-            { value: 'driver', label: 'Trike Driver' },
-          ]}
-        />
-      )}
 
       <View style={styles.fields}>
         {register && (
@@ -138,7 +127,8 @@ export default function AuthPage({ register = false }: { register?: boolean }) {
 
       {register && (
         <Text style={styles.privacy}>
-          Your phone number is encrypted and never shared publicly.
+          Trike driver accounts are created and verified by TODA Admin. Your phone number is
+          encrypted.
         </Text>
       )}
 
@@ -154,7 +144,7 @@ export default function AuthPage({ register = false }: { register?: boolean }) {
         style={styles.switchBtn}
       >
         <Text style={styles.switchText}>
-          {register ? 'Already have an account? ' : 'New to Biyahe? '}
+          {register ? 'Already have an account? ' : 'New passenger? '}
           <Text style={styles.switchAccent}>{register ? 'Log in' : 'Create account'}</Text>
         </Text>
       </Pressable>
@@ -165,23 +155,9 @@ export default function AuthPage({ register = false }: { register?: boolean }) {
 const styles = StyleSheet.create({
   headerCopy: { gap: 6 },
   fields: { gap: 14 },
-  eyeBtn: {
-    minWidth: 40,
-    minHeight: 40,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  privacy: {
-    fontSize: 12,
-    lineHeight: 17,
-    color: colors.subtle,
-    textAlign: 'center',
-  },
-  switchBtn: {
-    minHeight: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  eyeBtn: { minWidth: 40, minHeight: 40, alignItems: 'center', justifyContent: 'center' },
+  privacy: { fontSize: 12, lineHeight: 17, color: colors.subtle, textAlign: 'center' },
+  switchBtn: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   switchText: { fontSize: 14, color: colors.muted },
   switchAccent: { color: colors.primary, fontWeight: '700' },
 });
