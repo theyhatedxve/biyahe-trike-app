@@ -1,16 +1,16 @@
 import { useRef, useState, type ComponentRef } from 'react';
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-  useWindowDimensions,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
-} from 'react-native';
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
+import Animated, {
+  Extrapolation,
+  interpolate,
+  runOnJS,
+  useAnimatedScrollHandler,
+  useAnimatedStyle,
+  useSharedValue,
+  type SharedValue,
+} from 'react-native-reanimated';
 import { Brand } from '../components/Screen';
 import { Button } from '../components/Controls';
 import { FareStage, RouteStage, SafetyStage } from '../components/OnboardingVisuals';
@@ -39,10 +39,60 @@ const SLIDES = [
   },
 ];
 
+function StepDot({
+  index,
+  scrollX,
+  pageWidth,
+}: {
+  index: number;
+  scrollX: SharedValue<number>;
+  pageWidth: number;
+}) {
+  const style = useAnimatedStyle(() => {
+    const input = [(index - 1) * pageWidth, index * pageWidth, (index + 1) * pageWidth];
+    return {
+      width: interpolate(scrollX.value, input, [7, 26, 7], Extrapolation.CLAMP),
+      opacity: interpolate(scrollX.value, input, [0.35, 1, 0.35], Extrapolation.CLAMP),
+    };
+  });
+  return <Animated.View style={[styles.dot, style]} />;
+}
+
+function SlideItem({
+  slide,
+  index,
+  scrollX,
+  pageWidth,
+}: {
+  slide: (typeof SLIDES)[number];
+  index: number;
+  scrollX: SharedValue<number>;
+  pageWidth: number;
+}) {
+  const stageStyle = useAnimatedStyle(() => {
+    const input = [(index - 1) * pageWidth, index * pageWidth, (index + 1) * pageWidth];
+    return {
+      transform: [{ scale: interpolate(scrollX.value, input, [0.92, 1, 0.92], Extrapolation.CLAMP) }],
+      opacity: interpolate(scrollX.value, input, [0.55, 1, 0.55], Extrapolation.CLAMP),
+    };
+  });
+
+  return (
+    <View style={[styles.slide, { width: pageWidth }]}>
+      <Animated.View style={stageStyle}>{slide.renderStage()}</Animated.View>
+      <View style={styles.copy}>
+        <Text style={styles.title}>{slide.title}</Text>
+        <Text style={styles.body}>{slide.body}</Text>
+      </View>
+    </View>
+  );
+}
+
 export default function OnboardingPage() {
   const { width } = useWindowDimensions();
   const pageWidth = Math.min(width, 560);
-  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const scrollRef = useRef<ComponentRef<typeof Animated.ScrollView>>(null);
+  const scrollX = useSharedValue(0);
   const [step, setStep] = useState(0);
 
   const finish = async () => {
@@ -61,56 +111,52 @@ export default function OnboardingPage() {
     }
   };
 
-  const onMomentumEnd = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const idx = Math.round(event.nativeEvent.contentOffset.x / pageWidth);
-    if (idx >= 0 && idx < SLIDES.length) setStep(idx);
-  };
+  const onScroll = useAnimatedScrollHandler({
+    onScroll: (event) => {
+      scrollX.value = event.contentOffset.x;
+    },
+    onMomentumEnd: (event) => {
+      const idx = Math.round(event.contentOffset.x / pageWidth);
+      if (idx >= 0 && idx < SLIDES.length) runOnJS(setStep)(idx);
+    },
+  });
 
   return (
     <SafeAreaView style={ui.page} edges={['top', 'bottom']}>
       <View style={styles.topBar}>
         <Brand size="sm" />
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => void finish()}
-          style={styles.skipBtn}
-        >
+        <Pressable accessibilityRole="button" onPress={() => void finish()} style={styles.skipBtn}>
           <Text style={styles.skipText}>Skip</Text>
         </Pressable>
       </View>
 
-      <ScrollView
+      <Animated.ScrollView
         ref={scrollRef}
         horizontal
         pagingEnabled
         showsHorizontalScrollIndicator={false}
-        onMomentumScrollEnd={onMomentumEnd}
+        scrollEventThrottle={16}
+        onScroll={onScroll}
         style={{ flex: 1 }}
       >
-        {SLIDES.map((slide) => (
-          <View key={slide.key} style={[styles.slide, { width: pageWidth }]}>
-            {slide.renderStage()}
-            <View style={styles.copy}>
-              <Text style={styles.title}>{slide.title}</Text>
-              <Text style={styles.body}>{slide.body}</Text>
-            </View>
-          </View>
+        {SLIDES.map((slide, index) => (
+          <SlideItem
+            key={slide.key}
+            slide={slide}
+            index={index}
+            scrollX={scrollX}
+            pageWidth={pageWidth}
+          />
         ))}
-      </ScrollView>
+      </Animated.ScrollView>
 
       <View style={styles.footer}>
         <View style={styles.dots}>
           {SLIDES.map((slide, idx) => (
-            <View
-              key={slide.key}
-              style={[styles.dot, idx === step ? styles.dotActive : styles.dotIdle]}
-            />
+            <StepDot key={slide.key} index={idx} scrollX={scrollX} pageWidth={pageWidth} />
           ))}
         </View>
-        <Button
-          title={step === SLIDES.length - 1 ? 'Get Started' : 'Next'}
-          onPress={next}
-        />
+        <Button title={step === SLIDES.length - 1 ? 'Get Started' : 'Next'} onPress={next} />
       </View>
     </SafeAreaView>
   );
@@ -127,12 +173,8 @@ const styles = StyleSheet.create({
   },
   skipBtn: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 },
   skipText: { fontSize: 15, fontWeight: '600', color: colors.muted },
-  slide: {
-    paddingHorizontal: 24,
-    paddingTop: 18,
-    gap: 28,
-  },
-  copy: { gap: 12 },
+  slide: { paddingHorizontal: 24, paddingTop: 14, gap: 26 },
+  copy: { gap: 10 },
   title: {
     fontSize: 28,
     lineHeight: 34,
@@ -140,24 +182,8 @@ const styles = StyleSheet.create({
     letterSpacing: -0.7,
     color: colors.ink,
   },
-  body: {
-    fontSize: 15,
-    lineHeight: 23,
-    color: colors.muted,
-  },
-  footer: {
-    paddingHorizontal: 24,
-    paddingTop: 12,
-    paddingBottom: 24,
-    gap: 20,
-  },
-  dots: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-  },
-  dot: { height: 7, borderRadius: 4 },
-  dotActive: { width: 22, backgroundColor: colors.primary },
-  dotIdle: { width: 7, backgroundColor: colors.borderStrong },
+  body: { fontSize: 15, lineHeight: 23, color: colors.muted },
+  footer: { paddingHorizontal: 24, paddingTop: 12, paddingBottom: 24, gap: 20 },
+  dots: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+  dot: { height: 7, borderRadius: 4, backgroundColor: colors.primary },
 });

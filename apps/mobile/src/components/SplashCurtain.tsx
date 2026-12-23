@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Dimensions, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Dimensions, Image, Pressable, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
@@ -16,30 +16,42 @@ import Animated, {
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
-import { colors } from '../theme/tokens';
+import { splashStyles as styles } from './splashStyles';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
-const DISMISS_THRESHOLD = 95;
-const DISMISS_VELOCITY = 650;
+const DISMISS_THRESHOLD = 90;
+const DISMISS_VELOCITY = 600;
 
 export function SplashCurtain({ onDismiss }: { onDismiss: () => void }) {
   const dragY = useSharedValue(0);
-  const intro = useSharedValue(0);
-  const pulse = useSharedValue(0);
-  const cueBounce = useSharedValue(0);
+  const logoIn = useSharedValue(0);
+  const copyIn = useSharedValue(0);
+  const sheen = useSharedValue(0);
+  const ripple1 = useSharedValue(0);
+  const ripple2 = useSharedValue(0);
+  const cueFloat = useSharedValue(0);
 
   useEffect(() => {
-    intro.value = withTiming(1, {
-      duration: 700,
-      easing: Easing.out(Easing.cubic),
+    logoIn.value = withSpring(1, {
+      damping: 16,
+      stiffness: 150,
+      mass: 0.9,
       reduceMotion: ReduceMotion.System,
     });
-    pulse.value = withDelay(
-      400,
+    copyIn.value = withDelay(
+      260,
+      withTiming(1, {
+        duration: 580,
+        easing: Easing.out(Easing.cubic),
+        reduceMotion: ReduceMotion.System,
+      }),
+    );
+    sheen.value = withDelay(
+      520,
       withRepeat(
         withSequence(
-          withTiming(1, { duration: 1800, easing: Easing.inOut(Easing.sin) }),
-          withTiming(0, { duration: 1800, easing: Easing.inOut(Easing.sin) }),
+          withTiming(1, { duration: 1100, easing: Easing.inOut(Easing.cubic) }),
+          withDelay(2400, withTiming(0, { duration: 0 })),
         ),
         -1,
         false,
@@ -47,12 +59,29 @@ export function SplashCurtain({ onDismiss }: { onDismiss: () => void }) {
         ReduceMotion.System,
       ),
     );
-    cueBounce.value = withDelay(
-      500,
+    ripple1.value = withRepeat(
+      withTiming(1, { duration: 2600, easing: Easing.out(Easing.cubic) }),
+      -1,
+      false,
+      undefined,
+      ReduceMotion.System,
+    );
+    ripple2.value = withDelay(
+      1300,
+      withRepeat(
+        withTiming(1, { duration: 2600, easing: Easing.out(Easing.cubic) }),
+        -1,
+        false,
+        undefined,
+        ReduceMotion.System,
+      ),
+    );
+    cueFloat.value = withDelay(
+      450,
       withRepeat(
         withSequence(
-          withTiming(6, { duration: 750, easing: Easing.inOut(Easing.quad) }),
-          withTiming(0, { duration: 750, easing: Easing.inOut(Easing.quad) }),
+          withTiming(6, { duration: 800, easing: Easing.inOut(Easing.sin) }),
+          withTiming(0, { duration: 800, easing: Easing.inOut(Easing.sin) }),
         ),
         -1,
         false,
@@ -65,7 +94,7 @@ export function SplashCurtain({ onDismiss }: { onDismiss: () => void }) {
   const dismiss = (direction: -1 | 1 = -1) => {
     'worklet';
     dragY.value = withTiming(
-      direction * SCREEN_HEIGHT * 1.05,
+      direction * SCREEN_HEIGHT * 1.06,
       { duration: 420, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.System },
       (finished) => {
         if (finished) runOnJS(onDismiss)();
@@ -95,46 +124,88 @@ export function SplashCurtain({ onDismiss }: { onDismiss: () => void }) {
 
   const curtainStyle = useAnimatedStyle(() => {
     const absY = Math.abs(dragY.value);
-    const radius = interpolate(absY, [0, 120], [0, 36], Extrapolation.CLAMP);
-    const scale = interpolate(absY, [0, SCREEN_HEIGHT * 0.7], [1, 0.96], Extrapolation.CLAMP);
     return {
-      transform: [{ translateY: dragY.value }, { scale }],
-      borderRadius: radius,
+      transform: [
+        { translateY: dragY.value },
+        { scale: interpolate(absY, [0, SCREEN_HEIGHT * 0.75], [1, 0.95], Extrapolation.CLAMP) },
+      ],
+      borderRadius: interpolate(absY, [0, 120], [0, 38], Extrapolation.CLAMP),
     };
   });
 
-  const markStyle = useAnimatedStyle(() => {
+  const gridStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: dragY.value * -0.18 }],
+    opacity: interpolate(Math.abs(dragY.value), [0, 260], [1, 0.25], Extrapolation.CLAMP),
+  }));
+
+  const logoStyle = useAnimatedStyle(() => {
     const absY = Math.abs(dragY.value);
-    const introScale = interpolate(intro.value, [0, 1], [0.76, 1], Extrapolation.CLAMP);
-    const dragScale = interpolate(absY, [0, 260], [1, 1.12], Extrapolation.CLAMP);
-    const dragOpacity = interpolate(absY, [0, 280], [1, 0.15], Extrapolation.CLAMP);
-    const parallaxY = interpolate(dragY.value, [-300, 0, 300], [-42, 0, 42], Extrapolation.CLAMP);
+    const tilt = interpolate(dragY.value, [-240, 0, 240], [-4, 0, 4], Extrapolation.CLAMP);
     return {
-      opacity: intro.value * dragOpacity,
-      transform: [{ translateY: parallaxY }, { scale: introScale * dragScale }],
+      opacity: interpolate(absY, [0, 280], [1, 0.15], Extrapolation.CLAMP),
+      transform: [
+        { translateY: interpolate(logoIn.value, [0, 1], [24, 0]) + dragY.value * 0.12 },
+        { scale: interpolate(logoIn.value, [0, 1], [0.74, 1]) },
+        { rotate: `${tilt}deg` },
+      ],
     };
   });
 
-  const haloStyle = useAnimatedStyle(() => {
-    const scale = interpolate(pulse.value, [0, 1], [0.95, 1.18], Extrapolation.CLAMP);
-    const opacity = interpolate(pulse.value, [0, 1], [0.16, 0.05], Extrapolation.CLAMP);
-    return { transform: [{ scale }], opacity };
-  });
+  const sheenStyle = useAnimatedStyle(() => ({
+    transform: [
+      { translateX: interpolate(sheen.value, [0, 1], [-120, 120]) },
+      { rotate: '24deg' },
+    ],
+  }));
 
-  const cueStyle = useAnimatedStyle(() => {
-    const dragFade = interpolate(Math.abs(dragY.value), [0, 80], [1, 0], Extrapolation.CLAMP);
-    return {
-      opacity: intro.value * dragFade,
-      transform: [{ translateY: cueBounce.value }],
-    };
-  });
+  const copyStyle = useAnimatedStyle(() => ({
+    opacity: copyIn.value * interpolate(Math.abs(dragY.value), [0, 220], [1, 0], Extrapolation.CLAMP),
+    transform: [{ translateY: interpolate(copyIn.value, [0, 1], [16, 0]) }],
+  }));
+
+  const r1Style = useAnimatedStyle(() => ({
+    transform: [{ scale: interpolate(ripple1.value, [0, 1], [0.65, 2.2]) }],
+    opacity: interpolate(ripple1.value, [0, 0.2, 1], [0, 0.24, 0]),
+  }));
+
+  const r2Style = useAnimatedStyle(() => ({
+    transform: [{ scale: interpolate(ripple2.value, [0, 1], [0.65, 2.2]) }],
+    opacity: interpolate(ripple2.value, [0, 0.2, 1], [0, 0.2, 0]),
+  }));
+
+  const cueStyle = useAnimatedStyle(() => ({
+    opacity: copyIn.value * interpolate(Math.abs(dragY.value), [0, 90], [1, 0], Extrapolation.CLAMP),
+    transform: [{ translateY: cueFloat.value }],
+  }));
+
+  const progressStyle = useAnimatedStyle(() => ({
+    width: `${interpolate(Math.abs(dragY.value), [0, DISMISS_THRESHOLD], [18, 100], Extrapolation.CLAMP)}%`,
+  }));
 
   return (
     <GestureDetector gesture={pan}>
       <Animated.View style={[styles.curtain, curtainStyle]}>
+        <View style={styles.glowTop} pointerEvents="none" />
+        <View style={styles.glowBottom} pointerEvents="none" />
+
+        <Animated.View style={[styles.gridLayer, gridStyle]} pointerEvents="none">
+          <View style={[styles.lineH, { top: '24%' }]} />
+          <View style={[styles.lineH, { top: '52%' }]} />
+          <View style={[styles.lineH, { top: '78%' }]} />
+          <View style={[styles.lineV, { left: '22%' }]} />
+          <View style={[styles.lineV, { left: '78%' }]} />
+        </Animated.View>
+
+        <View style={styles.topPill}>
+          <View style={styles.liveDot} />
+          <Text style={styles.topPillText}>CALBAYOG CITY · TODA VERIFIED</Text>
+        </View>
+
         <View style={styles.center}>
-          <Animated.View style={[styles.haloOuter, haloStyle]} />
-          <Animated.View style={[styles.markGroup, markStyle]}>
+          <Animated.View style={[styles.ripple, r1Style]} />
+          <Animated.View style={[styles.ripple, r2Style]} />
+
+          <Animated.View style={[styles.logoShell, logoStyle]}>
             <View style={styles.logoCard}>
               <Image
                 source={require('../../../../assets/biyahe/png/symbol-color.png')}
@@ -142,22 +213,30 @@ export function SplashCurtain({ onDismiss }: { onDismiss: () => void }) {
                 accessibilityLabel="Biyahe tricycle emblem"
                 style={styles.logoImg}
               />
+              <Animated.View style={[styles.sheenBar, sheenStyle]} pointerEvents="none" />
             </View>
+          </Animated.View>
+
+          <Animated.View style={[styles.copyBlock, copyStyle]}>
             <Text style={styles.wordmark}>Biyahe</Text>
-            <Text style={styles.tagline}>Calbayog tricycle booking</Text>
+            <Text style={styles.tagline}>Upfront fares. Verified local trikes.</Text>
           </Animated.View>
         </View>
 
         <View style={styles.footer}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Scroll down to continue"
+            accessibilityLabel="Scroll down to enter Biyahe"
             onPress={() => dismiss(-1)}
+            style={styles.cueWrap}
           >
             <Animated.View style={[styles.cuePill, cueStyle]}>
               <Text style={styles.cueText}>Scroll down to enter</Text>
               <Ionicons name="chevron-down" size={16} color="#FFFFFF" />
             </Animated.View>
+            <View style={styles.track}>
+              <Animated.View style={[styles.trackFill, progressStyle]} />
+            </View>
           </Pressable>
           <Text style={styles.subFooter}>Safe, fair rides around the city.</Text>
         </View>
@@ -165,87 +244,3 @@ export function SplashCurtain({ onDismiss }: { onDismiss: () => void }) {
     </GestureDetector>
   );
 }
-
-const styles = StyleSheet.create({
-  curtain: {
-    position: 'absolute',
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-    zIndex: 50,
-    backgroundColor: colors.dark,
-    justifyContent: 'space-between',
-    paddingVertical: 56,
-    paddingHorizontal: 24,
-    overflow: 'hidden',
-  },
-  center: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  haloOuter: {
-    position: 'absolute',
-    width: 240,
-    height: 240,
-    borderRadius: 120,
-    backgroundColor: '#34D399',
-  },
-  markGroup: {
-    alignItems: 'center',
-    gap: 14,
-  },
-  logoCard: {
-    width: 96,
-    height: 96,
-    borderRadius: 28,
-    backgroundColor: colors.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: '#000000',
-    shadowOpacity: 0.2,
-    shadowRadius: 20,
-    shadowOffset: { width: 0, height: 10 },
-    elevation: 8,
-  },
-  logoImg: { width: 62, height: 62 },
-  wordmark: {
-    fontSize: 40,
-    fontWeight: '800',
-    letterSpacing: -1.2,
-    color: colors.surface,
-    marginTop: 4,
-  },
-  tagline: {
-    fontSize: 15,
-    fontWeight: '500',
-    color: '#A7F3D0',
-    letterSpacing: 0.2,
-  },
-  footer: {
-    alignItems: 'center',
-    gap: 16,
-  },
-  cuePill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 18,
-    paddingVertical: 11,
-    borderRadius: 999,
-    backgroundColor: 'rgba(255, 255, 255, 0.14)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.24)',
-  },
-  cueText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: colors.surface,
-  },
-  subFooter: {
-    fontSize: 13,
-    fontWeight: '500',
-    color: 'rgba(255, 255, 255, 0.72)',
-  },
-});
