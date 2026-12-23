@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import * as Location from 'expo-location';
 import type { DriverProfile } from '@biyahe/shared';
 import { api } from '../data/api';
+import { getCurrentCoords } from './getCurrentCoords';
 import { useAuth } from '../store/auth';
 import { create } from 'zustand';
 
@@ -27,12 +28,9 @@ export function useDriverLocation() {
       if (pending || AppState.currentState !== 'active') return;
       pending = true;
       try {
-        const permission = await Location.getForegroundPermissionsAsync();
-        if (!permission.granted)
-          throw new Error('Allow location access and keep Biyahe open to receive nearby requests.');
-        const { coords } = await Location.getCurrentPositionAsync({
-          accuracy: Location.Accuracy.Balanced,
-        });
+        const coords = await getCurrentCoords(
+          'Allow location access and keep Biyahe open to receive nearby requests.',
+        );
         if (!active || useAuth.getState().session?.user.id !== session.user.id) return;
         await api('/drivers/location', 'PATCH', { lat: coords.latitude, lng: coords.longitude });
         if (active) useDriverPresence.setState({ error: '' });
