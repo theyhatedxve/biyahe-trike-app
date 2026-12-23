@@ -1,9 +1,12 @@
 import { useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import * as ImagePicker from 'expo-image-picker';
+import { requireOptionalNativeModule } from 'expo-modules-core';
 import type { AvatarChoice } from '../data/profileAvatar';
 import { colors } from '../theme/tokens';
+
+const hasImagePicker =
+  Platform.OS === 'web' || requireOptionalNativeModule('ExponentImagePicker') != null;
 
 export function AvatarPreview({
   initials,
@@ -52,9 +55,14 @@ export function ProfileAvatarPicker({
   const [picking, setPicking] = useState(false);
 
   async function pickImage() {
+    if (!hasImagePicker) {
+      setError('Photo upload requires Expo Go or a rebuilt dev build (npm run android).');
+      return;
+    }
     setPicking(true);
     setError('');
     try {
+      const ImagePicker = require('expo-image-picker') as typeof import('expo-image-picker');
       const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (!permission.granted) {
         setError('Allow photo library access to set a profile picture.');
