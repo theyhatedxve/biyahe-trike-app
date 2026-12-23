@@ -33,22 +33,24 @@ async function send(path: string, body: unknown, session?: Session, method = 'PO
     body: JSON.stringify(body),
   });
 }
-async function register(name: string, role: string, phone: string): Promise<Session> {
+async function register(name: string, phone: string): Promise<Session> {
   const response = await send('/auth/register', {
     fullName: name,
     email: `${name}@example.com`,
     password: 'local-integration-test-password',
     phone,
-    role,
+    role: 'passenger',
   });
   expect(response.status).toBe(201);
   return response.json();
 }
 beforeAll(async () => {
   state.engine = await testDatabase();
-  passenger = await register('passenger', 'passenger', '09111111111');
-  driver = await register('driver', 'driver', '09222222222');
-  admin = await register('reviewer', 'passenger', '09333333333');
+  passenger = await register('passenger', '09111111111');
+  driver = await register('driver', '09222222222');
+  await state.engine.query("UPDATE users SET role='driver' WHERE id=$1", [driver.user.id]);
+  driver.user.role = 'driver';
+  admin = await register('reviewer', '09333333333');
   await state.engine.query("UPDATE users SET role='admin' WHERE id=$1", [admin.user.id]);
 }, 60000);
 afterAll(async () => {

@@ -21,13 +21,15 @@ export async function seedRiders(engine: PGlite) {
       email: `rider${i}@example.com`,
       phone: `0911111111${i}`,
       password: 'integration-test-password',
-      role: i < 2 ? 'driver' : 'passenger',
+      role: 'passenger',
     });
     if (response.status !== 201)
       throw new Error(`Fixture registration failed: ${await response.text()}`);
     sessions.push((await response.json()) as Session);
   }
   for (let i = 0; i < 2; i++) {
+    await engine.query("UPDATE users SET role='driver' WHERE id=$1", [sessions[i].user.id]);
+    sessions[i].user.role = 'driver';
     await engine.query(
       `INSERT INTO driver_profiles(user_id,toda_zone,plate_number,license_no_enc,gov_id_enc,verification_status)
       VALUES($1,'Calbayog Central',$2,$3,$4,'approved')`,
