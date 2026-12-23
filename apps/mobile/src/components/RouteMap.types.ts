@@ -6,6 +6,7 @@ export type RouteMapProps = {
   center?: { lat: number; lng: number };
   geometry?: FareEstimate['geometry'];
   driverPath?: number[][];
+  animateRoute?: boolean;
   onPick: (point: Point) => void;
 };
 

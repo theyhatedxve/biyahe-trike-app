@@ -27,7 +27,7 @@ it('uses road distance in meters and converts route duration to minutes', async 
     distanceKm: 2.35,
     durationMinutes: 4,
   });
-  expect(String(fetcher.mock.calls[0][0])).toContain('124.5961,12.0672;124.6025,12.0669');
+  expect(String(fetcher.mock.calls[0][0])).toContain('124.596784,12.070726;124.6025,12.0669');
 });
 it('does not silently substitute a straight-line fare when routing fails', async () => {
   vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('Network error')));

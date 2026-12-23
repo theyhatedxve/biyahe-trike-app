@@ -1,32 +1,29 @@
-import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import RouteMap from './RouteMap';
 import { colors } from '../theme/tokens';
 
-const PICKUP = { lat: 12.0672, lng: 124.5961, label: 'NwSSU Main Gate' };
-const DROPOFF = { lat: 12.0669, lng: 124.6025, label: 'Bugallon St.' };
+// Verified Google Maps + OSM coordinates for Northwest Samar State University (A) and Nijaga Park (B)
+const NWSSU = { lat: 12.070726, lng: 124.596784, label: 'NwSSU Main Gate' };
+const NIJAGA = { lat: 12.06811, lng: 124.593126, label: 'Nijaga Park' };
 
-// Real OpenStreetMap road path from NwSSU Main Gate to Bugallon St., Calbayog City
+// Exact OSRM street path: Rueda St → Magsaysay Blvd → Gomez St (Calbayog City)
 const ROAD_COORDS: [number, number][] = [
-  [124.596163, 12.067167],
-  [124.596283, 12.067389],
-  [124.596486, 12.067768],
-  [124.596597, 12.067973],
-  [124.596673, 12.068115],
-  [124.597241, 12.067831],
-  [124.59776, 12.067583],
-  [124.598365, 12.067299],
-  [124.599126, 12.066985],
-  [124.599601, 12.06679],
-  [124.600022, 12.066671],
-  [124.600818, 12.06637],
-  [124.601139, 12.066249],
-  [124.601251, 12.066509],
-  [124.601382, 12.066812],
-  [124.6016, 12.06674],
-  [124.601899, 12.06678],
-  [124.602288, 12.066621],
-  [124.602504, 12.066899],
+  [124.596784, 12.070726],
+  [124.596726, 12.070616],
+  [124.596578, 12.070269],
+  [124.59592, 12.068894],
+  [124.595469, 12.069165],
+  [124.595026, 12.069454],
+  [124.594467, 12.069816],
+  [124.594123, 12.070049],
+  [124.593858, 12.069558],
+  [124.593816, 12.069484],
+  [124.593653, 12.069136],
+  [124.593506, 12.068825],
+  [124.593353, 12.068503],
+  [124.593321, 12.068442],
+  [124.593274, 12.068365],
+  [124.593126, 12.06811],
 ];
 
 const DEMO_GEOMETRY = {
@@ -35,44 +32,35 @@ const DEMO_GEOMETRY = {
 };
 
 export function RouteStage() {
-  const [step, setStep] = useState(4);
-
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setStep((prev) => (prev >= ROAD_COORDS.length ? 2 : prev + 1));
-    }, 650);
-    return () => clearInterval(timer);
-  }, []);
-
   return (
     <View style={styles.stage}>
       <View style={styles.mapFill} pointerEvents="none">
         <RouteMap
-          pickup={PICKUP}
-          dropoff={DROPOFF}
+          pickup={NWSSU}
+          dropoff={NIJAGA}
           geometry={DEMO_GEOMETRY}
-          driverPath={ROAD_COORDS.slice(0, step)}
+          animateRoute
           onPick={() => {}}
         />
       </View>
 
       <View style={styles.topBadge} pointerEvents="none">
         <View style={styles.liveDot} />
-        <Text style={styles.topBadgeText}>Calbayog OSM · 2 min away</Text>
+        <Text style={styles.topBadgeText}>Calbayog OSM · 0.7 km · 2 min</Text>
       </View>
 
       <View style={styles.routeBar} pointerEvents="none">
         <View style={styles.point}>
           <View style={[styles.dot, { backgroundColor: colors.primary }]} />
           <Text numberOfLines={1} style={styles.pointText}>
-            NwSSU Main Gate
+            NwSSU
           </Text>
         </View>
         <Text style={styles.arrow}>→</Text>
         <View style={styles.point}>
           <View style={[styles.dot, { backgroundColor: colors.amber }]} />
           <Text numberOfLines={1} style={styles.pointText}>
-            Bugallon St.
+            Nijaga Park
           </Text>
         </View>
       </View>
@@ -117,7 +105,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     borderWidth: 1,
     borderColor: colors.line,
-    paddingHorizontal: 12,
+    paddingHorizontal: 14,
     paddingVertical: 9,
     shadowColor: '#0F1729',
     shadowOpacity: 0.1,
