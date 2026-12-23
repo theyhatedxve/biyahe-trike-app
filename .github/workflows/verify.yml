@@ -1,0 +1,24 @@
+name: Verify Biyahe
+on:
+  pull_request:
+  workflow_dispatch:
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run format:check
+      - run: npm run check:lines
+      - run: npm test
+      - run: npm run build:api
+      - run: npm run export:web -w @biyahe/mobile
+      - run: npx expo export --platform android
+        working-directory: apps/mobile
+      - run: docker build -f apps/api/Dockerfile -t biyahe-api:check .
+      # Verification only. Publishing and deployment are intentionally postponed.
