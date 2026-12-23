@@ -1,20 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
-import { Text, View } from 'react-native';
-import {
-  Map,
-  Camera,
-  Marker,
-  GeoJSONSource,
-  Layer,
-  type CameraRef,
-} from '@maplibre/maplibre-react-native';
+import { StyleSheet, Text, TurboModuleRegistry, View } from 'react-native';
+import type { CameraRef } from '@maplibre/maplibre-react-native';
 import { type RouteMapProps, mapStyle } from './RouteMap.types';
 import { colors } from '../theme/tokens';
+
+const hasMapLibre = TurboModuleRegistry.get('MLRNCameraModule') != null;
 
 export default function RouteMap({ pickup, dropoff, geometry, onPick }: RouteMapProps) {
   const camera = useRef<CameraRef>(null);
   const [failed, setFailed] = useState(false);
+
   useEffect(() => {
+    if (!hasMapLibre) return;
     camera.current?.fitBounds(
       [
         Math.min(pickup.lng, dropoff.lng),
@@ -25,6 +22,34 @@ export default function RouteMap({ pickup, dropoff, geometry, onPick }: RouteMap
       { padding: { top: 70, bottom: 55, left: 55, right: 55 }, duration: 0 },
     );
   }, [pickup, dropoff]);
+
+  if (!hasMapLibre) {
+    return (
+      <View style={styles.fallback}>
+        <View style={styles.routeCard}>
+          <Text numberOfLines={1} style={styles.pointA}>
+            A · {pickup.label}
+          </Text>
+          <View style={styles.line} />
+          <Text numberOfLines={1} style={styles.pointB}>
+            B · {dropoff.label}
+          </Text>
+          <Text style={styles.note}>
+            Live map tiles require the Biyahe dev build. Landmark selection works normally.
+          </Text>
+        </View>
+      </View>
+    );
+  }
+
+  const {
+    Map,
+    Camera,
+    Marker,
+    GeoJSONSource,
+    Layer,
+  } = require('@maplibre/maplibre-react-native') as typeof import('@maplibre/maplibre-react-native');
+
   return (
     <View style={{ flex: 1 }}>
       <Map
@@ -84,3 +109,25 @@ export default function RouteMap({ pickup, dropoff, geometry, onPick }: RouteMap
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  fallback: {
+    flex: 1,
+    backgroundColor: '#E6F0EC',
+    justifyContent: 'center',
+    paddingHorizontal: 24,
+    paddingTop: 48,
+  },
+  routeCard: {
+    backgroundColor: colors.surface,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.line,
+    padding: 14,
+    gap: 8,
+  },
+  pointA: { fontSize: 13, fontWeight: '700', color: colors.primary },
+  pointB: { fontSize: 13, fontWeight: '700', color: colors.ink },
+  line: { height: 1, backgroundColor: colors.line },
+  note: { fontSize: 11, color: colors.subtle },
+});
