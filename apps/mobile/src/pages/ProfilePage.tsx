@@ -8,7 +8,14 @@ import { Screen } from '../components/Screen';
 import { BottomTabBar } from '../components/BottomTabBar';
 import { StatusBadge } from '../components/Badges';
 import { Button, Choice, Field, Notice } from '../components/Controls';
+import { AvatarPreview, ProfileAvatarPicker } from '../components/ProfileAvatarPicker';
 import { api } from '../data/api';
+import {
+  DEFAULT_AVATAR,
+  loadProfileAvatar,
+  saveProfileAvatar,
+  type AvatarChoice,
+} from '../data/profileAvatar';
 import { queryClient } from '../data/query';
 import { clearTrip } from '../data/tripCache';
 import { useAuth } from '../store/auth';
@@ -26,6 +33,13 @@ export default function ProfilePage() {
   const session = useAuth((state) => state.session);
   const [name, setName] = useState(session?.user.fullName || '');
   const [discount, setDiscount] = useState<Discount>(session?.user.discountType || 'none');
+  const [avatar, setAvatar] = useState<AvatarChoice>(DEFAULT_AVATAR);
+
+  useEffect(() => {
+    if (session?.user.id) {
+      void loadProfileAvatar(session.user.id).then(setAvatar);
+    }
+  }, [session?.user.id]);
 
   const profile = useQuery({
     queryKey: ['profile', session?.user.id],
@@ -86,15 +100,22 @@ export default function ProfilePage() {
   return (
     <Screen back title="PROFILE" footer={footer}>
       <View style={styles.identityCard}>
-        <View style={styles.avatar}>
-          <Text style={styles.avatarText}>{initials(name || session.user.fullName)}</Text>
-        </View>
+        <AvatarPreview initials={initials(name || session.user.fullName)} choice={avatar} />
         <View style={{ flex: 1, gap: 4 }}>
           <Text style={styles.name}>{name || session.user.fullName}</Text>
           <Text style={styles.email}>{session.user.email}</Text>
           <StatusBadge tone="success" label={roleLabel} />
         </View>
       </View>
+
+      <ProfileAvatarPicker
+        initials={initials(name || session.user.fullName)}
+        value={avatar}
+        onChange={(next) => {
+          setAvatar(next);
+          void saveProfileAvatar(session.user.id, next);
+        }}
+      />
 
       <Notice message={profile.error?.message} />
 
