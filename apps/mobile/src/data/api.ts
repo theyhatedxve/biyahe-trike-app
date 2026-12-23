@@ -1,7 +1,18 @@
+import { Platform } from 'react-native';
+import Constants from 'expo-constants';
 import type { Session } from '@biyahe/shared';
 import { useAuth } from '../store/auth';
 
-const baseUrl = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3000/api/v1';
+function resolveBaseUrl() {
+  const configured = process.env.EXPO_PUBLIC_API_URL;
+  if (Platform.OS !== 'web' && (!configured || configured.includes('localhost'))) {
+    const host = Constants.expoConfig?.hostUri?.split(':')[0];
+    if (host) return `http://${host}:3000/api/v1`;
+  }
+  return configured || 'http://localhost:3000/api/v1';
+}
+
+const baseUrl = resolveBaseUrl();
 let refreshing: Promise<Session> | null = null;
 export class ApiError extends Error {
   constructor(
