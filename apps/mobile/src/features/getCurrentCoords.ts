@@ -1,3 +1,4 @@
+import Constants from 'expo-constants';
 import * as Location from 'expo-location';
 
 export async function getCurrentCoords(deniedMessage: string) {
@@ -9,12 +10,19 @@ export async function getCurrentCoords(deniedMessage: string) {
       accuracy: Location.Accuracy.Balanced,
     });
     return current.coords;
-  } catch {
-    const last = await Location.getLastKnownPositionAsync({ maxAge: 300000 });
+  } catch (error) {
+    const last = await Location.getLastKnownPositionAsync({ maxAge: 86400000 });
     if (last) return last.coords;
-    const low = await Location.getCurrentPositionAsync({
-      accuracy: Location.Accuracy.Lowest,
-    });
-    return low.coords;
+    try {
+      const low = await Location.getCurrentPositionAsync({
+        accuracy: Location.Accuracy.Lowest,
+      });
+      return low.coords;
+    } catch {
+      if (__DEV__ && !Constants.isDevice) {
+        return { latitude: 12.0672, longitude: 124.5961 };
+      }
+      throw error;
+    }
   }
 }
