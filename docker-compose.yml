@@ -1,0 +1,26 @@
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_USER: biyahe
+      POSTGRES_PASSWORD: local-development-only
+      POSTGRES_DB: biyahe
+    ports: ["127.0.0.1:5432:5432"]
+    volumes: ["biyahe-db:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U biyahe"]
+      interval: 5s
+      retries: 10
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    env_file: apps/api/.env
+    environment:
+      DATABASE_URL: postgres://biyahe:local-development-only@db:5432/biyahe
+    ports: ["3000:3000"]
+    depends_on:
+      db:
+        condition: service_healthy
+volumes:
+  biyahe-db:

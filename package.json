@@ -1,0 +1,38 @@
+{
+  "name": "biyahe-trike-booking",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:api": "npm run dev -w @biyahe/api",
+    "dev:mobile": "npm run start -w @biyahe/mobile",
+    "web": "npm run web -w @biyahe/mobile",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "vitest run",
+    "build:api": "npm run build -w @biyahe/api",
+    "check:lines": "node scripts/check-lines.mjs",
+    "format": "prettier --write \"apps/**/*.{ts,tsx,json,css}\" \"packages/**/*.{ts,json}\" \"scripts/*.mjs\" package.json tsconfig.base.json vitest.config.ts",
+    "format:check": "prettier --check \"apps/**/*.{ts,tsx,json,css}\" \"packages/**/*.{ts,json}\" \"scripts/*.mjs\" package.json tsconfig.base.json vitest.config.ts",
+    "db:migrate": "npm run migrate -w @biyahe/api",
+    "admin:promote": "npm run promote -w @biyahe/api"
+  },
+  "overrides": {
+    "react-native-reanimated": "4.7.1",
+    "react-native-worklets": "0.13.3"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "@electric-sql/pglite-postgis": "^0.3.4",
+    "@types/node": "^24.10.0",
+    "prettier": "^3.10.3",
+    "typescript": "^5.9.3",
+    "vitest": "^4.0.16"
+  },
+  "engines": {
+    "node": ">=22.13"
+  }
+}
