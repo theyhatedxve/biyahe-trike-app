@@ -1,85 +1,79 @@
-import { useEffect } from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
-import Animated, {
-  Easing,
-  ReduceMotion,
-  interpolate,
-  useAnimatedStyle,
-  useSharedValue,
-  withRepeat,
-  withSequence,
-  withTiming,
-} from 'react-native-reanimated';
+import { useEffect, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import RouteMap from './RouteMap';
 import { colors } from '../theme/tokens';
 
+const PICKUP = { lat: 12.0672, lng: 124.5961, label: 'NwSSU Main Gate' };
+const DROPOFF = { lat: 12.0669, lng: 124.6025, label: 'Bugallon St.' };
+
+// Real OpenStreetMap road path from NwSSU Main Gate to Bugallon St., Calbayog City
+const ROAD_COORDS: [number, number][] = [
+  [124.596163, 12.067167],
+  [124.596283, 12.067389],
+  [124.596486, 12.067768],
+  [124.596597, 12.067973],
+  [124.596673, 12.068115],
+  [124.597241, 12.067831],
+  [124.59776, 12.067583],
+  [124.598365, 12.067299],
+  [124.599126, 12.066985],
+  [124.599601, 12.06679],
+  [124.600022, 12.066671],
+  [124.600818, 12.06637],
+  [124.601139, 12.066249],
+  [124.601251, 12.066509],
+  [124.601382, 12.066812],
+  [124.6016, 12.06674],
+  [124.601899, 12.06678],
+  [124.602288, 12.066621],
+  [124.602504, 12.066899],
+];
+
+const DEMO_GEOMETRY = {
+  type: 'LineString' as const,
+  coordinates: ROAD_COORDS,
+};
+
 export function RouteStage() {
-  const travel = useSharedValue(0);
-  const pulse = useSharedValue(0);
+  const [step, setStep] = useState(4);
 
   useEffect(() => {
-    travel.value = withRepeat(
-      withSequence(
-        withTiming(1, { duration: 2400, easing: Easing.inOut(Easing.cubic) }),
-        withTiming(0, { duration: 2400, easing: Easing.inOut(Easing.cubic) }),
-      ),
-      -1,
-      false,
-      undefined,
-      ReduceMotion.System,
-    );
-    pulse.value = withRepeat(
-      withTiming(1, { duration: 1600, easing: Easing.out(Easing.cubic) }),
-      -1,
-      false,
-      undefined,
-      ReduceMotion.System,
-    );
+    const timer = setInterval(() => {
+      setStep((prev) => (prev >= ROAD_COORDS.length ? 2 : prev + 1));
+    }, 650);
+    return () => clearInterval(timer);
   }, []);
-
-  const trikeStyle = useAnimatedStyle(() => ({
-    transform: [
-      { translateX: interpolate(travel.value, [0, 1], [-58, 56]) },
-      { translateY: interpolate(travel.value, [0, 1], [30, -30]) },
-    ],
-  }));
-
-  const ringStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: interpolate(pulse.value, [0, 1], [0.8, 2.2]) }],
-    opacity: interpolate(pulse.value, [0, 1], [0.45, 0]),
-  }));
 
   return (
     <View style={styles.stage}>
-      <View style={[styles.block, { top: 20, left: 18, width: 88, height: 54 }]} />
-      <View style={[styles.block, { top: 18, right: 20, width: 108, height: 48 }]} />
-      <View style={[styles.block, { bottom: 20, right: 24, width: 96, height: 64 }]} />
-      <View style={[styles.roadH, { top: '42%' }]} />
-      <View style={[styles.roadV, { left: '50%' }]} />
-      <View style={styles.routeLine} />
-
-      <Animated.View style={[styles.trikeChip, trikeStyle]}>
-        <Image
-          source={require('../../../../assets/biyahe/png/symbol-color.png')}
-          resizeMode="contain"
-          style={{ width: 22, height: 22 }}
+      <View style={styles.mapFill} pointerEvents="none">
+        <RouteMap
+          pickup={PICKUP}
+          dropoff={DROPOFF}
+          geometry={DEMO_GEOMETRY}
+          driverPath={ROAD_COORDS.slice(0, step)}
+          onPick={() => {}}
         />
-      </Animated.View>
-
-      <View style={[styles.markerWrap, { top: 34, right: 22 }]}>
-        <View style={styles.calloutDark}>
-          <Text style={styles.calloutDarkText}>Bugallon St.</Text>
-        </View>
-        <View style={[styles.dotCore, { backgroundColor: colors.amber }]} />
       </View>
 
-      <View style={[styles.markerWrap, { bottom: 30, left: 22 }]}>
-        <View style={styles.pulseAnchor}>
-          <Animated.View style={[styles.pulseRing, ringStyle]} />
-          <View style={[styles.dotCore, { backgroundColor: colors.primary }]} />
+      <View style={styles.topBadge} pointerEvents="none">
+        <View style={styles.liveDot} />
+        <Text style={styles.topBadgeText}>Calbayog OSM · 2 min away</Text>
+      </View>
+
+      <View style={styles.routeBar} pointerEvents="none">
+        <View style={styles.point}>
+          <View style={[styles.dot, { backgroundColor: colors.primary }]} />
+          <Text numberOfLines={1} style={styles.pointText}>
+            NwSSU Main Gate
+          </Text>
         </View>
-        <View style={styles.calloutLight}>
-          <Text style={styles.calloutLightText}>NwSSU Main Gate</Text>
-          <Text style={styles.calloutSub}>2 min away</Text>
+        <Text style={styles.arrow}>→</Text>
+        <View style={styles.point}>
+          <View style={[styles.dot, { backgroundColor: colors.amber }]} />
+          <Text numberOfLines={1} style={styles.pointText}>
+            Bugallon St.
+          </Text>
         </View>
       </View>
     </View>
@@ -91,55 +85,48 @@ const styles = StyleSheet.create({
     height: 292,
     borderRadius: 26,
     overflow: 'hidden',
-    justifyContent: 'center',
-    padding: 18,
     backgroundColor: '#E8F2EE',
     borderWidth: 1,
     borderColor: '#D1E4DC',
   },
-  block: { position: 'absolute', borderRadius: 14, backgroundColor: '#DCEAE4' },
-  roadH: { position: 'absolute', left: 0, right: 0, height: 14, backgroundColor: '#F5FAF8' },
-  roadV: { position: 'absolute', top: 0, bottom: 0, width: 14, backgroundColor: '#F5FAF8' },
-  routeLine: {
+  mapFill: { flex: 1 },
+  topBadge: {
     position: 'absolute',
-    left: '24%',
-    right: '24%',
-    top: '50%',
-    height: 5,
-    borderRadius: 3,
-    backgroundColor: colors.primary,
-    transform: [{ rotate: '-28deg' }],
+    top: 12,
+    left: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: 'rgba(15, 23, 42, 0.88)',
+    borderRadius: 999,
+    paddingHorizontal: 11,
+    paddingVertical: 6,
   },
-  trikeChip: {
-    alignSelf: 'center',
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: colors.surface,
+  liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#34D399' },
+  topBadgeText: { fontSize: 11, fontWeight: '700', color: colors.surface },
+  routeBar: {
+    position: 'absolute',
+    left: 12,
+    right: 12,
+    bottom: 12,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 2,
-    borderColor: colors.primary,
+    gap: 8,
+    backgroundColor: 'rgba(255, 255, 255, 0.96)',
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: colors.line,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
     shadowColor: '#0F1729',
-    shadowOpacity: 0.16,
-    shadowRadius: 8,
+    shadowOpacity: 0.1,
+    shadowRadius: 10,
     shadowOffset: { width: 0, height: 4 },
     elevation: 4,
   },
-  markerWrap: { position: 'absolute', alignItems: 'center', gap: 6 },
-  pulseAnchor: { alignItems: 'center', justifyContent: 'center' },
-  pulseRing: { position: 'absolute', width: 22, height: 22, borderRadius: 11, backgroundColor: colors.primary },
-  dotCore: { width: 14, height: 14, borderRadius: 7, borderWidth: 2.5, borderColor: colors.surface },
-  calloutDark: { backgroundColor: colors.ink, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 5 },
-  calloutDarkText: { fontSize: 12, fontWeight: '700', color: colors.surface },
-  calloutLight: {
-    backgroundColor: colors.surface,
-    borderRadius: 12,
-    paddingHorizontal: 11,
-    paddingVertical: 6,
-    borderWidth: 1,
-    borderColor: colors.line,
-  },
-  calloutLightText: { fontSize: 12, fontWeight: '700', color: colors.ink },
-  calloutSub: { fontSize: 11, fontWeight: '600', color: colors.primary },
+  point: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 },
+  dot: { width: 8, height: 8, borderRadius: 4 },
+  pointText: { fontSize: 12, fontWeight: '700', color: colors.ink },
+  arrow: { fontSize: 12, fontWeight: '700', color: colors.subtle },
 });
