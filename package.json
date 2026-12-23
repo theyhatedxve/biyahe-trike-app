@@ -37,6 +37,7 @@
     "node": ">=22.13"
   },
   "dependencies": {
+    "expo-image-picker": "~58.0.10",
     "react-native-webview": "14.0.1"
   }
 }
