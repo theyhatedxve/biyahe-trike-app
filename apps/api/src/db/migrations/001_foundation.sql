@@ -1,5 +1,13 @@
-CREATE EXTENSION IF NOT EXISTS pgcrypto;
-CREATE EXTENSION IF NOT EXISTS postgis;
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_namespace WHERE nspname = 'extensions') THEN
+    CREATE EXTENSION IF NOT EXISTS pgcrypto SCHEMA extensions;
+    CREATE EXTENSION IF NOT EXISTS postgis SCHEMA extensions;
+  ELSE
+    CREATE EXTENSION IF NOT EXISTS pgcrypto;
+    CREATE EXTENSION IF NOT EXISTS postgis;
+  END IF;
+END $$;
 CREATE TYPE user_role AS ENUM ('passenger', 'driver', 'admin');
 CREATE TYPE discount_type AS ENUM ('none', 'student', 'pwd', 'senior');
 CREATE TYPE verification_status AS ENUM ('pending', 'approved', 'rejected', 'suspended');
