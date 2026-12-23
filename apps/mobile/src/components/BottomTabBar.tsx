@@ -1,5 +1,13 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import Animated, {
+  ReduceMotion,
+  useAnimatedStyle,
+  useSharedValue,
+  withSequence,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
 import { colors } from '../theme/tokens';
 
 export interface TabItem {
@@ -23,6 +31,108 @@ const ICONS: Record<
   fares: { active: 'pricetag', inactive: 'pricetag-outline' },
 };
 
+const SPRING = { damping: 10, stiffness: 240, reduceMotion: ReduceMotion.System };
+
+function FeaturedTabButton({
+  item,
+  iconName,
+}: {
+  item: TabItem;
+  iconName: keyof typeof Ionicons.glyphMap;
+}) {
+  const circleScale = useSharedValue(1);
+  const glideX = useSharedValue(0);
+  const glideY = useSharedValue(0);
+  const tilt = useSharedValue(0);
+
+  const circleStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: circleScale.value }],
+  }));
+
+  const iconStyle = useAnimatedStyle(() => ({
+    transform: [
+      { translateX: glideX.value },
+      { translateY: glideY.value },
+      { rotate: `${tilt.value}deg` },
+    ],
+  }));
+
+  const handlePress = () => {
+    circleScale.value = withSequence(
+      withTiming(0.88, { duration: 70 }),
+      withSpring(1.08, SPRING),
+      withSpring(1, SPRING),
+    );
+    glideX.value = withSequence(withTiming(6, { duration: 120 }), withSpring(0, SPRING));
+    glideY.value = withSequence(withTiming(-6, { duration: 120 }), withSpring(0, SPRING));
+    tilt.value = withSequence(withTiming(14, { duration: 120 }), withSpring(0, SPRING));
+    item.onPress();
+  };
+
+  return (
+    <Pressable
+      accessibilityRole="tab"
+      accessibilityState={{ selected: !!item.active }}
+      onPress={handlePress}
+      style={styles.featuredWrap}
+    >
+      <Animated.View
+        style={[
+          styles.featuredCircle,
+          item.active ? styles.featuredActive : styles.featuredIdle,
+          circleStyle,
+        ]}
+      >
+        <Animated.View style={iconStyle}>
+          <Ionicons
+            name={iconName}
+            size={24}
+            color={item.active ? colors.surface : colors.primary}
+          />
+        </Animated.View>
+      </Animated.View>
+      <Text
+        style={[
+          styles.featuredLabel,
+          item.active && { color: colors.primary, fontWeight: '700' },
+        ]}
+      >
+        {item.label}
+      </Text>
+    </Pressable>
+  );
+}
+
+function RegularTabButton({
+  item,
+  iconName,
+}: {
+  item: TabItem;
+  iconName: keyof typeof Ionicons.glyphMap;
+}) {
+  const scale = useSharedValue(1);
+  const animStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
+
+  const handlePress = () => {
+    scale.value = withSequence(withTiming(0.9, { duration: 60 }), withSpring(1, SPRING));
+    item.onPress();
+  };
+
+  return (
+    <Pressable
+      accessibilityRole="tab"
+      accessibilityState={{ selected: !!item.active }}
+      onPress={handlePress}
+      style={styles.tab}
+    >
+      <Animated.View style={[styles.tabInner, animStyle]}>
+        <Ionicons name={iconName} size={20} color={item.active ? colors.primary : colors.subtle} />
+        <Text style={[styles.label, item.active && styles.activeLabel]}>{item.label}</Text>
+      </Animated.View>
+    </Pressable>
+  );
+}
+
 export function BottomTabBar({ items }: { items: TabItem[] }) {
   return (
     <View style={styles.outer} pointerEvents="box-none">
@@ -33,55 +143,10 @@ export function BottomTabBar({ items }: { items: TabItem[] }) {
             inactive: 'ellipse-outline',
           };
           const iconName = item.active ? iconSet.active : iconSet.inactive;
-
-          if (item.featured) {
-            return (
-              <Pressable
-                key={item.key}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: !!item.active }}
-                onPress={item.onPress}
-                style={({ pressed }) => [styles.featuredWrap, pressed && { opacity: 0.85 }]}
-              >
-                <View
-                  style={[
-                    styles.featuredCircle,
-                    item.active ? styles.featuredActive : styles.featuredIdle,
-                  ]}
-                >
-                  <Ionicons
-                    name={iconName}
-                    size={24}
-                    color={item.active ? colors.surface : colors.primary}
-                  />
-                </View>
-                <Text
-                  style={[
-                    styles.featuredLabel,
-                    item.active && { color: colors.primary, fontWeight: '700' },
-                  ]}
-                >
-                  {item.label}
-                </Text>
-              </Pressable>
-            );
-          }
-
-          return (
-            <Pressable
-              key={item.key}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: !!item.active }}
-              onPress={item.onPress}
-              style={({ pressed }) => [styles.tab, pressed && { opacity: 0.75 }]}
-            >
-              <Ionicons
-                name={iconName}
-                size={20}
-                color={item.active ? colors.primary : colors.subtle}
-              />
-              <Text style={[styles.label, item.active && styles.activeLabel]}>{item.label}</Text>
-            </Pressable>
+          return item.featured ? (
+            <FeaturedTabButton key={item.key} item={item} iconName={iconName} />
+          ) : (
+            <RegularTabButton key={item.key} item={item} iconName={iconName} />
           );
         })}
       </View>
@@ -113,22 +178,10 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 6 },
     elevation: 6,
   },
-  tab: {
-    flex: 1,
-    minHeight: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 3,
-  },
-  label: {
-    fontSize: 11,
-    fontWeight: '500',
-    color: colors.subtle,
-  },
-  activeLabel: {
-    fontWeight: '700',
-    color: colors.primary,
-  },
+  tab: { flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
+  tabInner: { alignItems: 'center', justifyContent: 'center', gap: 3 },
+  label: { fontSize: 11, fontWeight: '500', color: colors.subtle },
+  activeLabel: { fontWeight: '700', color: colors.primary },
   featuredWrap: {
     flex: 1.2,
     alignItems: 'center',
@@ -148,17 +201,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 4 },
     elevation: 6,
   },
-  featuredActive: {
-    backgroundColor: colors.primary,
-  },
-  featuredIdle: {
-    backgroundColor: colors.pale,
-    borderWidth: 1.5,
-    borderColor: colors.primary,
-  },
-  featuredLabel: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: colors.muted,
-  },
+  featuredActive: { backgroundColor: colors.primary },
+  featuredIdle: { backgroundColor: colors.pale, borderWidth: 1.5, borderColor: colors.primary },
+  featuredLabel: { fontSize: 11, fontWeight: '600', color: colors.muted },
 });

@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   PanResponder,
   Pressable,
@@ -6,9 +6,19 @@ import {
   StyleSheet,
   Text,
   View,
+  type LayoutChangeEvent,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import Animated, {
+  ReduceMotion,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+} from 'react-native-reanimated';
 import { colors } from '../theme/tokens';
+
+const PEEK_HEIGHT = 64;
+const SPRING = { damping: 22, stiffness: 210, mass: 0.9, reduceMotion: ReduceMotion.System };
 
 export function DraggableMapSheet({
   map,
@@ -22,31 +32,65 @@ export function DraggableMapSheet({
   defaultMapHeight?: number;
 }) {
   const [fullMap, setFullMap] = useState(false);
+  const fullMapRef = useRef(false);
+  const containerHeight = useRef(640);
+  const startHeight = useRef(defaultMapHeight);
+  const mapHeight = useSharedValue(defaultMapHeight);
+
+  const snapTo = (expandFull: boolean) => {
+    fullMapRef.current = expandFull;
+    setFullMap(expandFull);
+    const maxMap = Math.max(defaultMapHeight + 120, containerHeight.current - PEEK_HEIGHT);
+    mapHeight.value = withSpring(expandFull ? maxMap : defaultMapHeight, SPRING);
+  };
+
+  const onLayout = (event: LayoutChangeEvent) => {
+    const h = event.nativeEvent.layout.height;
+    if (h > 0) {
+      containerHeight.current = h;
+      if (fullMapRef.current) {
+        mapHeight.value = Math.max(defaultMapHeight + 120, h - PEEK_HEIGHT);
+      }
+    }
+  };
 
   const panResponder = useMemo(
     () =>
       PanResponder.create({
-        onMoveShouldSetPanResponder: (_, gesture) => Math.abs(gesture.dy) > 8,
+        onMoveShouldSetPanResponder: (_, gesture) => Math.abs(gesture.dy) > 6,
+        onPanResponderGrant: () => {
+          startHeight.current = mapHeight.value;
+        },
+        onPanResponderMove: (_, gesture) => {
+          const maxMap = Math.max(defaultMapHeight + 120, containerHeight.current - PEEK_HEIGHT);
+          const next = Math.min(maxMap, Math.max(defaultMapHeight - 40, startHeight.current + gesture.dy));
+          mapHeight.value = next;
+        },
         onPanResponderRelease: (_, gesture) => {
-          if (gesture.dy > 28) setFullMap(true);
-          else if (gesture.dy < -28) setFullMap(false);
+          const maxMap = Math.max(defaultMapHeight + 120, containerHeight.current - PEEK_HEIGHT);
+          const midpoint = (defaultMapHeight + maxMap) / 2;
+          if (gesture.vy > 0.35 || gesture.dy > 45) snapTo(true);
+          else if (gesture.vy < -0.35 || gesture.dy < -45) snapTo(false);
+          else snapTo(mapHeight.value > midpoint);
         },
       }),
-    [],
+    [defaultMapHeight],
   );
 
-  return (
-    <View style={styles.root}>
-      <View style={fullMap ? styles.fullMap : [styles.mapWrap, { height: defaultMapHeight }]}>
-        {map}
-      </View>
+  const animatedMapStyle = useAnimatedStyle(() => ({
+    height: mapHeight.value,
+  }));
 
-      <View style={[styles.sheet, fullMap && styles.sheetCollapsed]}>
+  return (
+    <View style={styles.root} onLayout={onLayout}>
+      <Animated.View style={[styles.mapWrap, animatedMapStyle]}>{map}</Animated.View>
+
+      <View style={styles.sheet}>
         <View {...panResponder.panHandlers}>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={fullMap ? 'Expand sheet' : 'Collapse sheet to full screen map'}
-            onPress={() => setFullMap((prev) => !prev)}
+            onPress={() => snapTo(!fullMapRef.current)}
             style={styles.handleHit}
           >
             <View style={styles.handle} />
@@ -59,14 +103,13 @@ export function DraggableMapSheet({
           </Pressable>
         </View>
 
-        {!fullMap && (
-          <ScrollView
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={styles.sheetContent}
-          >
-            {children}
-          </ScrollView>
-        )}
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={styles.sheetContent}
+          scrollEnabled={!fullMap}
+        >
+          {children}
+        </ScrollView>
       </View>
     </View>
   );
@@ -74,8 +117,7 @@ export function DraggableMapSheet({
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  mapWrap: { backgroundColor: '#E6F0EC' },
-  fullMap: { flex: 1, backgroundColor: '#E6F0EC' },
+  mapWrap: { backgroundColor: '#E6F0EC', overflow: 'hidden' },
   sheet: {
     flex: 1,
     marginTop: -22,
@@ -87,10 +129,6 @@ const styles = StyleSheet.create({
     shadowRadius: 24,
     shadowOffset: { width: 0, height: -6 },
     elevation: 8,
-  },
-  sheetCollapsed: {
-    flex: 0,
-    paddingBottom: 6,
   },
   handleHit: {
     paddingTop: 12,
@@ -105,16 +143,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.borderStrong,
     borderRadius: 2,
   },
-  peekRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  peekText: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: colors.primary,
-  },
+  peekRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  peekText: { fontSize: 13, fontWeight: '700', color: colors.primary },
   sheetContent: {
     paddingHorizontal: 24,
     paddingTop: 4,

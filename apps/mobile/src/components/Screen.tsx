@@ -12,6 +12,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 import { ClockPill } from './ClockPill';
 import { colors, ui } from '../theme/tokens';
 
@@ -70,7 +71,12 @@ export function Screen({
           </View>
         </View>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={ui.content}>
-          {children}
+          <Animated.View
+            entering={FadeIn.duration(180).reduceMotion(ReduceMotion.System)}
+            style={{ gap: 20 }}
+          >
+            {children}
+          </Animated.View>
         </ScrollView>
         {footer}
       </KeyboardAvoidingView>
