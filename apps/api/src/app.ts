@@ -12,6 +12,7 @@ import { users } from './modules/users.js';
 import { drivers } from './modules/drivers.js';
 import { admin } from './modules/admin.js';
 import { fares } from './modules/fares.js';
+import { landmarksRoute } from './modules/landmarks.js';
 import { trips } from './modules/trips/routes.js';
 import { share } from './modules/trips/share.js';
 
@@ -39,6 +40,7 @@ app.get('/api/v1/health', async (c) => {
   }
 });
 app.route('/api/v1/auth', auth);
+app.route('/api/v1/landmarks', landmarksRoute);
 app.route('/api/v1/trips/share', share);
 app.use('/api/v1/*', authenticate);
 app.route('/api/v1/users', users);

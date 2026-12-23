@@ -8,6 +8,7 @@ import { Screen } from '../components/Screen';
 import { BottomTabBar } from '../components/BottomTabBar';
 import { PlateBadge, StatusBadge } from '../components/Badges';
 import { Button, Notice } from '../components/Controls';
+import { AdminAddLandmark } from '../components/AdminAddLandmark';
 import { AdminCreateDriver } from '../components/AdminCreateDriver';
 import { AdminDriverManager } from '../components/AdminDriverManager';
 import { AdminFareRules } from '../components/AdminFareRules';
@@ -21,6 +22,7 @@ export default function AdminPage() {
   const [tab, setTab] = useState<AdminTab>('approvals');
   const [selected, setSelected] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
+  const [addingLandmark, setAddingLandmark] = useState(false);
   const [offset, setOffset] = useState(0);
 
   const queue = useQuery({
@@ -41,6 +43,7 @@ export default function AdminPage() {
             setTab('approvals');
             setSelected(null);
             setCreating(false);
+            setAddingLandmark(false);
           },
         },
         {
@@ -51,6 +54,7 @@ export default function AdminPage() {
             setTab('drivers');
             setSelected(null);
             setCreating(false);
+            setAddingLandmark(false);
           },
         },
         {
@@ -61,6 +65,7 @@ export default function AdminPage() {
             setTab('fares');
             setSelected(null);
             setCreating(false);
+            setAddingLandmark(false);
           },
         },
         { key: 'profile', label: 'Profile', onPress: () => router.push('/profile') },
@@ -105,13 +110,22 @@ export default function AdminPage() {
         <AdminFareRules />
       ) : tab === 'drivers' ? (
         <AdminDriverManager />
+      ) : addingLandmark ? (
+        <AdminAddLandmark onClose={() => setAddingLandmark(false)} />
       ) : creating ? (
         <AdminCreateDriver onClose={() => setCreating(false)} />
       ) : selected ? (
         <DriverReview key={selected} id={selected} onClose={() => setSelected(null)} />
       ) : (
         <>
-          <Button title="+ Create Driver Account" onPress={() => setCreating(true)} />
+          <View style={ui.row}>
+            <View style={{ flex: 1 }}>
+              <Button title="+ Create Driver" onPress={() => setCreating(true)} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Button title="+ Landmark" secondary onPress={() => setAddingLandmark(true)} />
+            </View>
+          </View>
 
           {queue.isPending && <Text style={ui.body}>Loading the review queue…</Text>}
           <Notice message={queue.error?.message} />

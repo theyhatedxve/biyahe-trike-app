@@ -3,7 +3,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import { Ionicons } from '@expo/vector-icons';
 import { landmarks, type Point } from '@biyahe/shared';
 import { Field } from './Controls';
-import { searchCalbayogPlaces } from '../features/searchPlaces';
+import { fetchSavedLandmarks, searchCalbayogPlaces } from '../features/searchPlaces';
 import { colors, ui } from '../theme/tokens';
 import { BottomSheet } from './BottomSheet';
 
@@ -19,6 +19,7 @@ export function LocationPicker({
   onMap: () => void;
 }) {
   const [search, setSearch] = useState('');
+  const [saved, setSaved] = useState<Point[]>([]);
   const [remote, setRemote] = useState<Point[]>([]);
   const [searching, setSearching] = useState(false);
 
@@ -27,46 +28,57 @@ export function LocationPicker({
   );
 
   useEffect(() => {
+    if (field === null) return;
     const q = search.trim();
-    if (q.length < 2) {
-      setRemote([]);
-      setSearching(false);
-      return;
-    }
     const controller = new AbortController();
-    setSearching(true);
-    const timer = setTimeout(() => {
-      void searchCalbayogPlaces(q, controller.signal)
-        .then((results) => setRemote(results))
-        .catch(() => {})
-        .finally(() => setSearching(false));
-    }, 350);
+    setSearching(q.length >= 2);
+
+    const timer = setTimeout(async () => {
+      try {
+        const [dbRows, osmRows] = await Promise.all([
+          fetchSavedLandmarks(q),
+          q.length >= 2 ? searchCalbayogPlaces(q, controller.signal) : Promise.resolve([]),
+        ]);
+        setSaved(dbRows);
+        setRemote(osmRows);
+      } catch {
+        // Keep local fallback landmarks on error.
+      } finally {
+        setSearching(false);
+      }
+    }, q.length >= 2 ? 300 : 0);
+
     return () => {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [search]);
+  }, [search, field]);
 
-  const combined = [...localMatches];
-  for (const place of remote) {
-    if (!combined.some((item) => item.label.toLowerCase() === place.label.toLowerCase())) {
-      combined.push(place);
+  const combined: Point[] = [];
+  const addUnique = (list: Point[]) => {
+    for (const item of list) {
+      if (!combined.some((p) => p.label.toLowerCase() === item.label.toLowerCase())) {
+        combined.push(item);
+      }
     }
-  }
+  };
+  addUnique(saved);
+  addUnique(localMatches);
+  addUnique(remote);
 
   return (
     <BottomSheet visible={field !== null} title={`Choose ${field || 'location'}`} onClose={onClose}>
       <ScrollView contentContainerStyle={ui.content} keyboardShouldPersistTaps="handled">
         <Field
           label="Search Calbayog places & landmarks"
-          placeholder="Try NwSSU, Gaisano, Nijaga, or street name"
+          placeholder="Try Rebelitos, Paper Prince, NwSSU…"
           value={search}
           onChangeText={setSearch}
           right={searching ? <ActivityIndicator size="small" color={colors.primary} /> : undefined}
         />
 
         <Text style={ui.label}>
-          {search.trim().length >= 2 ? 'MATCHING PLACES' : 'LOCAL LANDMARKS'}
+          {search.trim().length >= 2 ? 'MATCHING PLACES' : 'CALBAYOG LANDMARKS'}
         </Text>
 
         {combined.map((point, index) => (

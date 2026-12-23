@@ -5,6 +5,7 @@ import { transaction } from '../../db/pool.js';
 import { activeTariff } from '../../lib/fareQuote.js';
 import { calculateFare } from '../../lib/fare.js';
 import { matchLocked } from './matching.js';
+import { recordLandmark } from '../landmarks.js';
 import { logTransition, readTrip } from './read.js';
 
 export async function bookTrip(passengerId: string, quoteId: string, requestId: string) {
@@ -69,6 +70,8 @@ export async function bookTrip(passengerId: string, quoteId: string, requestId: 
       ],
     );
     const trip = inserted.rows[0];
+    await recordLandmark(client, request.pickup);
+    await recordLandmark(client, request.dropoff);
     await logTransition(client, trip.id, passengerId, null, 'requested');
     await matchLocked(client, trip);
     return readTrip(trip.id, client);

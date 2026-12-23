@@ -9,6 +9,7 @@ import {
 } from '@biyahe/shared';
 import { api } from '../data/api';
 import { getCurrentCoords } from './getCurrentCoords';
+import { reverseGeocodeCalbayog } from './searchPlaces';
 import { useAuth } from '../store/auth';
 
 export function usePassengerBooking() {
@@ -37,11 +38,17 @@ export function usePassengerBooking() {
       setLocationError('Choose a location within the Calbayog service area.');
       return;
     }
-    (field === 'pickup' ? setPickup : setDropoff)(point);
+    const setter = field === 'pickup' ? setPickup : setDropoff;
+    setter(point);
     setRequested(false);
     setPicker(null);
     setMapField(null);
     setLocationError('');
+    if (point.label === 'Pinned location' || point.label === 'My current location') {
+      void reverseGeocodeCalbayog(point.lat, point.lng).then((resolved) => {
+        if (resolved) setter({ ...point, label: resolved });
+      });
+    }
   };
 
   const swap = () => {

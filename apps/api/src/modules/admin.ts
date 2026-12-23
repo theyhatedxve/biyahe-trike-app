@@ -5,6 +5,7 @@ import {
   adminCreateDriverSchema,
   driverActionSchema,
   fareRulesSchema,
+  pointSchema,
   verificationSchema,
 } from '@biyahe/shared';
 import { pool, transaction } from '../db/pool.js';
@@ -12,6 +13,7 @@ import { decryptField, encryptField, hashPassword, normalizePhone, phoneIndex } 
 import { activeTariff } from '../lib/fareQuote.js';
 import { allowRoles, type ApiEnv } from '../middleware/security.js';
 import { driverView } from './drivers.js';
+import { recordLandmark } from './landmarks.js';
 
 export const admin = new Hono<ApiEnv>();
 admin.use('*', allowRoles('admin'));
@@ -225,4 +227,9 @@ admin.patch('/fare-rules', async (c) => {
     pwdSeniorDiscountPct: Number(updated.pwd_senior_discount_pct),
     provisional: Boolean(updated.is_provisional),
   });
+});
+admin.post('/landmarks', async (c) => {
+  const body = pointSchema.parse(await c.req.json());
+  await recordLandmark(pool, body, true);
+  return c.json(body, 201);
 });

@@ -1,11 +1,30 @@
 import { pointSchema, type Point } from '@biyahe/shared';
+import { api } from '../data/api';
 
 type NominatimItem = {
   display_name?: string;
   name?: string;
   lat?: string;
   lon?: string;
+  address?: {
+    amenity?: string;
+    shop?: string;
+    building?: string;
+    road?: string;
+    suburb?: string;
+    village?: string;
+    neighbourhood?: string;
+  };
 };
+
+export async function fetchSavedLandmarks(query: string): Promise<Point[]> {
+  try {
+    const qs = query.trim() ? `?q=${encodeURIComponent(query.trim())}` : '';
+    return await api<Point[]>(`/landmarks${qs}`, 'GET', undefined, false);
+  } catch {
+    return [];
+  }
+}
 
 export async function searchCalbayogPlaces(query: string, signal?: AbortSignal): Promise<Point[]> {
   const trimmed = query.trim();
@@ -39,4 +58,27 @@ export async function searchCalbayogPlaces(query: string, signal?: AbortSignal):
     }
   }
   return results;
+}
+
+export async function reverseGeocodeCalbayog(lat: number, lng: number): Promise<string | null> {
+  try {
+    const params = new URLSearchParams({
+      lat: String(lat),
+      lon: String(lng),
+      format: 'jsonv2',
+      zoom: '18',
+    });
+    const response = await fetch(`https://nominatim.openstreetmap.org/reverse?${params.toString()}`, {
+      headers: { 'Accept-Language': 'en', 'User-Agent': 'BiyaheTrikeApp/1.0' },
+    });
+    if (!response.ok) return null;
+    const data = (await response.json()) as NominatimItem;
+    const a = data.address;
+    const primary = data.name || a?.amenity || a?.shop || a?.building || a?.road;
+    const area = a?.neighbourhood || a?.suburb || a?.village;
+    const label = [primary, area].filter(Boolean).join(', ').trim();
+    return label.length >= 3 ? label.slice(0, 140) : null;
+  } catch {
+    return null;
+  }
 }
