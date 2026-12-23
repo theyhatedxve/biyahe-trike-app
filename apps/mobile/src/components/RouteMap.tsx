@@ -1,9 +1,21 @@
 import { useEffect, useMemo, useRef, type ComponentType } from 'react';
-import { StyleSheet, View } from 'react-native';
-import { WebView, type WebViewMessageEvent } from 'react-native-webview';
+import { StyleSheet, Text, TurboModuleRegistry, View } from 'react-native';
+import type { CameraRef } from '@maplibre/maplibre-react-native';
 import { type RouteMapProps, mapStyle } from './RouteMap.types';
+import { colors } from '../theme/tokens';
 
-const NativeWebView = WebView as unknown as ComponentType<Record<string, unknown> & { ref?: unknown }>;
+const hasWebView = TurboModuleRegistry.get('RNCWebViewModule') != null;
+const hasMapLibre = !hasWebView && TurboModuleRegistry.get('MLRNCameraModule') != null;
+
+const NativeWebView = hasWebView
+  ? (require('react-native-webview').WebView as ComponentType<
+      Record<string, unknown> & { ref?: unknown }
+    >)
+  : null;
+
+const MapLibre = hasMapLibre
+  ? (require('@maplibre/maplibre-react-native') as typeof import('@maplibre/maplibre-react-native'))
+  : null;
 
 const buildHtml = (styleUrl: string) => `<!doctype html>
 <html>
@@ -22,48 +34,27 @@ const buildHtml = (styleUrl: string) => `<!doctype html>
 <body>
   <div id="map"></div>
   <script>
-    const map = new maplibregl.Map({
-      container: 'map',
-      style: ${JSON.stringify(styleUrl)},
-      center: [124.6001, 12.0672],
-      zoom: 14,
-      attributionControl: false
-    });
-    let loaded = false;
-    let pendingState = null;
-    let markerA = null, markerB = null, markerD = null;
-
-    function makeEl(cls, text) {
-      const el = document.createElement('div');
-      el.className = cls;
-      if (text) el.textContent = text;
-      return el;
-    }
-
-    function applyState(s) {
-      pendingState = s;
-      if (!loaded) return;
-      if (markerA) markerA.remove();
-      if (markerB) markerB.remove();
-      if (markerD) { markerD.remove(); markerD = null; }
-      markerA = new maplibregl.Marker({ element: makeEl('pin pin-a', 'A') }).setLngLat([s.pickup.lng, s.pickup.lat]).addTo(map);
-      markerB = new maplibregl.Marker({ element: makeEl('pin pin-b', 'B') }).setLngLat([s.dropoff.lng, s.dropoff.lat]).addTo(map);
+    const map = new maplibregl.Map({ container:'map', style:${JSON.stringify(styleUrl)}, center:[124.6001,12.0672], zoom:14, attributionControl:false });
+    let loaded = false, pending = null, mA = null, mB = null, mD = null;
+    const mk = (c, t) => { const e = document.createElement('div'); e.className = c; if (t) e.textContent = t; return e; };
+    function apply(s) {
+      pending = s; if (!loaded) return;
+      if (mA) mA.remove(); if (mB) mB.remove(); if (mD) { mD.remove(); mD = null; }
+      mA = new maplibregl.Marker({ element: mk('pin pin-a', 'A') }).setLngLat([s.pickup.lng, s.pickup.lat]).addTo(map);
+      mB = new maplibregl.Marker({ element: mk('pin pin-b', 'B') }).setLngLat([s.dropoff.lng, s.dropoff.lat]).addTo(map);
       const pts = [[s.pickup.lng, s.pickup.lat], [s.dropoff.lng, s.dropoff.lat]];
       if (s.driverPath && s.driverPath.length > 0) {
-        const last = s.driverPath[s.driverPath.length - 1];
-        markerD = new maplibregl.Marker({ element: makeEl('pin-d') }).setLngLat(last).addTo(map);
+        mD = new maplibregl.Marker({ element: mk('pin-d') }).setLngLat(s.driverPath[s.driverPath.length - 1]).addTo(map);
         pts.push(...s.driverPath);
       }
       const lngs = pts.map(p => p[0]), lats = pts.map(p => p[1]);
       map.fitBounds([[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]], { padding: 55, duration: 0, maxZoom: 16 });
-
       if (map.getLayer('route-line')) map.removeLayer('route-line');
       if (map.getSource('route')) map.removeSource('route');
       if (s.geometry && s.geometry.coordinates && s.geometry.coordinates.length >= 2) {
         map.addSource('route', { type: 'geojson', data: { type: 'Feature', geometry: s.geometry } });
         map.addLayer({ id: 'route-line', type: 'line', source: 'route', paint: { 'line-color': '#0E7C66', 'line-width': 5 } });
       }
-
       if (map.getLayer('driver-line')) map.removeLayer('driver-line');
       if (map.getSource('driver-path')) map.removeSource('driver-path');
       if (s.driverPath && s.driverPath.length >= 2) {
@@ -71,52 +62,114 @@ const buildHtml = (styleUrl: string) => `<!doctype html>
         map.addLayer({ id: 'driver-line', type: 'line', source: 'driver-path', paint: { 'line-color': '#F59E0B', 'line-width': 4, 'line-dasharray': [2, 1.5] } });
       }
     }
-
-    window.__updateBiyaheMap = applyState;
-    map.on('load', () => { loaded = true; if (pendingState) applyState(pendingState); });
-    map.on('click', (e) => {
-      window.ReactNativeWebView && window.ReactNativeWebView.postMessage(JSON.stringify({ lat: e.lngLat.lat, lng: e.lngLat.lng }));
-    });
+    window.__updateBiyaheMap = apply;
+    map.on('load', () => { loaded = true; if (pending) apply(pending); });
+    map.on('click', (e) => window.ReactNativeWebView && window.ReactNativeWebView.postMessage(JSON.stringify({ lat: e.lngLat.lat, lng: e.lngLat.lng })));
   </script>
 </body>
 </html>`;
 
 export default function RouteMap({ pickup, dropoff, geometry, driverPath, onPick }: RouteMapProps) {
-  const webview = useRef<WebView>(null);
+  const webview = useRef<{ injectJavaScript?: (js: string) => void }>(null);
+  const camera = useRef<CameraRef>(null);
   const html = useMemo(() => buildHtml(mapStyle), []);
   const payload = JSON.stringify({ pickup, dropoff, geometry, driverPath });
 
   useEffect(() => {
-    webview.current?.injectJavaScript(`window.__updateBiyaheMap && window.__updateBiyaheMap(${payload}); true;`);
-  }, [payload]);
+    if (NativeWebView) {
+      webview.current?.injectJavaScript?.(
+        `window.__updateBiyaheMap && window.__updateBiyaheMap(${payload}); true;`,
+      );
+    } else if (MapLibre) {
+      camera.current?.fitBounds(
+        [
+          Math.min(pickup.lng, dropoff.lng),
+          Math.min(pickup.lat, dropoff.lat),
+          Math.max(pickup.lng, dropoff.lng),
+          Math.max(pickup.lat, dropoff.lat),
+        ],
+        { padding: { top: 70, bottom: 55, left: 55, right: 55 }, duration: 0 },
+      );
+    }
+  }, [payload, pickup, dropoff]);
 
-  return (
-    <View style={styles.container}>
-      <NativeWebView
-        ref={webview}
-        originWhitelist={['*']}
-        source={{ html }}
-        style={styles.webview}
-        scrollEnabled={false}
-        onLoadEnd={() =>
-          webview.current?.injectJavaScript(
-            `window.__updateBiyaheMap && window.__updateBiyaheMap(${payload}); true;`,
-          )
-        }
-        onMessage={(event: WebViewMessageEvent) => {
-          try {
-            const point = JSON.parse(event.nativeEvent.data) as { lat: number; lng: number };
-            if (typeof point.lat === 'number' && typeof point.lng === 'number') {
-              onPick({ lat: point.lat, lng: point.lng, label: 'Pinned location' });
-            }
-          } catch {}
-        }}
-      />
-    </View>
-  );
+  if (NativeWebView) {
+    return (
+      <View style={styles.container}>
+        <NativeWebView
+          ref={webview}
+          originWhitelist={['*']}
+          source={{ html }}
+          style={styles.container}
+          scrollEnabled={false}
+          onLoadEnd={() =>
+            webview.current?.injectJavaScript?.(
+              `window.__updateBiyaheMap && window.__updateBiyaheMap(${payload}); true;`,
+            )
+          }
+          onMessage={(event: { nativeEvent: { data: string } }) => {
+            try {
+              const p = JSON.parse(event.nativeEvent.data) as { lat: number; lng: number };
+              if (typeof p.lat === 'number' && typeof p.lng === 'number') {
+                onPick({ lat: p.lat, lng: p.lng, label: 'Pinned location' });
+              }
+            } catch {}
+          }}
+        />
+      </View>
+    );
+  }
+
+  if (MapLibre) {
+    const { Map, Camera, Marker, GeoJSONSource, Layer } = MapLibre;
+    return (
+      <View style={styles.container}>
+        <Map
+          style={styles.container}
+          mapStyle={mapStyle}
+          onPress={(event) =>
+            onPick({
+              lng: event.nativeEvent.lngLat[0],
+              lat: event.nativeEvent.lngLat[1],
+              label: 'Pinned location',
+            })
+          }
+        >
+          <Camera ref={camera} initialViewState={{ center: [124.6001, 12.0672], zoom: 14 }} />
+          {geometry && (
+            <GeoJSONSource
+              id="route"
+              data={{ type: 'Feature', properties: {}, geometry }}
+            >
+              <Layer id="route-line" type="line" paint={{ 'line-color': colors.primary, 'line-width': 5 }} />
+            </GeoJSONSource>
+          )}
+          {driverPath && driverPath.length >= 2 && (
+            <GeoJSONSource
+              id="driver-path"
+              data={{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: driverPath } }}
+            >
+              <Layer id="driver-line" type="line" paint={{ 'line-color': colors.amber, 'line-width': 4 }} />
+            </GeoJSONSource>
+          )}
+          <Marker id="pickup" lngLat={[pickup.lng, pickup.lat]}>
+            <View style={{ padding: 9, borderRadius: 24, backgroundColor: colors.dark }}>
+              <Text style={{ color: 'white', fontWeight: '700' }}>A</Text>
+            </View>
+          </Marker>
+          <Marker id="dropoff" lngLat={[dropoff.lng, dropoff.lat]}>
+            <View style={{ padding: 9, borderRadius: 24, backgroundColor: colors.amber }}>
+              <Text style={{ color: colors.ink, fontWeight: '700' }}>B</Text>
+            </View>
+          </Marker>
+        </Map>
+      </View>
+    );
+  }
+
+  return <View style={styles.container} />;
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#E6F0EC' },
-  webview: { flex: 1, backgroundColor: '#E6F0EC' },
 });
