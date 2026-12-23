@@ -2,7 +2,6 @@ import { StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import * as Location from 'expo-location';
 import type { DriverProfile } from '@biyahe/shared';
 import { Screen } from '../components/Screen';
 import { BottomTabBar } from '../components/BottomTabBar';
@@ -12,6 +11,7 @@ import { api } from '../data/api';
 import { colors, ui } from '../theme/tokens';
 import { useAuth } from '../store/auth';
 import { DriverRequests } from '../components/DriverRequests';
+import { getCurrentCoords } from '../features/getCurrentCoords';
 import { useDriverPresence } from '../features/useDriverLocation';
 
 export default function DriverPage() {
@@ -28,11 +28,7 @@ export default function DriverPage() {
   const toggle = useMutation({
     mutationFn: async () => {
       if (!driver?.isOnline) {
-        const permission = await Location.requestForegroundPermissionsAsync();
-        if (!permission.granted) throw new Error('Allow location access before going online.');
-        const { coords } = await Location.getCurrentPositionAsync({
-          accuracy: Location.Accuracy.Balanced,
-        });
+        const coords = await getCurrentCoords('Allow location access before going online.');
         await api('/drivers/location', 'PATCH', { lat: coords.latitude, lng: coords.longitude });
       }
       return api<DriverProfile>('/drivers/availability', 'PATCH', { isOnline: !driver?.isOnline });

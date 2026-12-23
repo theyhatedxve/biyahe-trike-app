@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import * as Location from 'expo-location';
 import {
   landmarks,
   pointSchema,
@@ -9,6 +8,7 @@ import {
   type Point,
 } from '@biyahe/shared';
 import { api } from '../data/api';
+import { getCurrentCoords } from './getCurrentCoords';
 import { useAuth } from '../store/auth';
 
 export function usePassengerBooking() {
@@ -59,13 +59,9 @@ export function usePassengerBooking() {
     setLocating(true);
     setLocationError('');
     try {
-      const permission = await Location.requestForegroundPermissionsAsync();
-      if (!permission.granted) {
-        throw new Error('Location permission is off. Select a landmark or a map point instead.');
-      }
-      const { coords } = await Location.getCurrentPositionAsync({
-        accuracy: Location.Accuracy.Balanced,
-      });
+      const coords = await getCurrentCoords(
+        'Location permission is off. Select a landmark or a map point instead.',
+      );
       choose('pickup', {
         lat: coords.latitude,
         lng: coords.longitude,
