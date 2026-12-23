@@ -125,4 +125,8 @@ export const landmarks: Point[] = [
   { lat: 12.0669, lng: 124.6025, label: 'Coffee Haus, Bugallon St.' },
   { lat: 12.0661, lng: 124.6049, label: 'Calbayog City Hall' },
   { lat: 12.0694, lng: 124.6041, label: 'Sts. Peter and Paul Cathedral' },
+  { lat: 12.0679, lng: 124.6054, label: 'Calbayog City Public Market' },
+  { lat: 12.0668, lng: 124.6033, label: 'Nijaga Park, Calbayog' },
+  { lat: 12.0638, lng: 124.6095, label: 'Gaisano Grand Calbayog' },
+  { lat: 12.0725, lng: 124.5446, label: 'Calbayog Airport' },
 ];
