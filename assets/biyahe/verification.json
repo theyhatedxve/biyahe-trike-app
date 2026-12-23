@@ -1,0 +1,242 @@
+{
+  "result": "pass",
+  "production_asset_pairs": 19,
+  "small_pngs": 18,
+  "icon_symbol_bounds": [
+    140,
+    224,
+    886,
+    819
+  ],
+  "checks": [
+    {
+      "asset": "app-icon",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "alpha_range": [
+        255,
+        255
+      ],
+      "result": "pass"
+    },
+    {
+      "asset": "symbol-color",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "alpha_range": [
+        0,
+        255
+      ],
+      "result": "pass"
+    },
+    {
+      "asset": "logo-horizontal-color",
+      "dimensions": [
+        2048,
+        650
+      ],
+      "alpha_range": [
+        0,
+        255
+      ],
+      "result": "pass"
+    },
+    {
+      "asset": "logo-stacked-color",
+      "dimensions": [
+        2048,
+        2048
+      ],
+      "alpha_range": [
+        0,
+        255
+      ],
+      "result": "pass"
+    },
+    {
+      "asset": "logo-descriptor-color",
+      "dimensions": [
+        2048,
+        748
+      ],
+      "alpha_range": [
+        0,
+        255
+      ],
+      "result": "pass"
+    },
+    {
+      "asset": "symbol-on-dark",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "alpha_range": [
+        0,
+        255
+      ],
+      "result": "pass"
+    },
+    {
+      "asset": "logo-horizontal-on-dark",
+      "dimensions": [
+        2048,
+        650
+      ],
+      "alpha_range": [
+        0,
+        255
+      ],
+      "result": "pass"
+    },
+    {
+      "asset": "logo-stacked-on-dark",
+      "dimensions": [
+        2048,
+        2048
+      ],
+      "alpha_range": [
+        0,
+        255
+      ],
+      "result": "pass"
+    },
+    {
+      "asset": "logo-descriptor-on-dark",
+      "dimensions": [
+        2048,
+        748
+      ],
+      "alpha_range": [
+        0,
+        255
+      ],
+      "result": "pass"
+    },
+    {
+      "asset": "symbol-black",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "alpha_range": [
+        0,
+        255
+      ],
+      "result": "pass"
+    },
+    {
+      "asset": "logo-horizontal-black",
+      "dimensions": [
+        2048,
+        650
+      ],
+      "alpha_range": [
+        0,
+        255
+      ],
+      "result": "pass"
+    },
+    {
+      "asset": "logo-stacked-black",
+      "dimensions": [
+        2048,
+        2048
+      ],
+      "alpha_range": [
+        0,
+        255
+      ],
+      "result": "pass"
+    },
+    {
+      "asset": "logo-descriptor-black",
+      "dimensions": [
+        2048,
+        748
+      ],
+      "alpha_range": [
+        0,
+        255
+      ],
+      "result": "pass"
+    },
+    {
+      "asset": "symbol-white",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "alpha_range": [
+        0,
+        255
+      ],
+      "result": "pass"
+    },
+    {
+      "asset": "logo-horizontal-white",
+      "dimensions": [
+        2048,
+        650
+      ],
+      "alpha_range": [
+        0,
+        255
+      ],
+      "result": "pass"
+    },
+    {
+      "asset": "logo-stacked-white",
+      "dimensions": [
+        2048,
+        2048
+      ],
+      "alpha_range": [
+        0,
+        255
+      ],
+      "result": "pass"
+    },
+    {
+      "asset": "logo-descriptor-white",
+      "dimensions": [
+        2048,
+        748
+      ],
+      "alpha_range": [
+        0,
+        255
+      ],
+      "result": "pass"
+    },
+    {
+      "asset": "logo-horizontal-light",
+      "dimensions": [
+        2048,
+        650
+      ],
+      "alpha_range": [
+        255,
+        255
+      ],
+      "result": "pass"
+    },
+    {
+      "asset": "logo-horizontal-dark",
+      "dimensions": [
+        2048,
+        650
+      ],
+      "alpha_range": [
+        255,
+        255
+      ],
+      "result": "pass"
+    }
+  ],
+  "visual_review": "See preview/03-small-size-check.png; 16 px is a compact fallback, 24 px or larger is preferred for vehicle recognition."
+}

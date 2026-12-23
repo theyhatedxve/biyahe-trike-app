@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title"><title id="title">Biyahe master symbol</title><g id="biyahe-symbol" fill="#0E7C66" transform="translate(-10 0)">
+  <path id="sidecar" fill-rule="evenodd" d="M129 155 H292 Q306 155 306 170 L308 305 Q311 331 286 331 H104 Q81 331 84 308 L116 170 Q119 155 129 155 Z M145 180 L125 261 H280 L280 180 Z"/>
+  <path id="canopy" fill="#F59E0B" d="M139 115 H294 Q308 115 313 128 L324 161 H107 L120 131 Q125 115 139 115 Z"/>
+  <path id="sidecar-wheel" d="M105 341 H147 V369 Q147 387 126 387 Q105 387 105 369 Z"/>
+  <path id="chassis" d="M292 291 H355 L364 317 H297 Z"/>
+  <g id="exposed-motorcycle" transform="translate(14 0)">
+  <path id="handlebars" d="M315 179 H340 L358 195 H387 L404 180 H425 Q435 180 435 190 Q435 201 425 201 H412 L395 218 H350 L330 201 H315 Q304 201 304 190 Q304 179 315 179 Z"/>
+  <path id="motorcycle" d="M355 228 H389 Q406 228 410 247 L420 295 Q422 307 409 308 H338 Q325 308 328 295 L339 247 Q343 228 355 228 Z"/>
+  <path id="front-wheel" d="M374 319 Q397 319 397 342 V384 Q397 406 374 406 Q351 406 351 384 V342 Q351 319 374 319 Z"/>
+  </g></g></svg>

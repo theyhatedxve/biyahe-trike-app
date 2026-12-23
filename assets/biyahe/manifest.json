@@ -1,0 +1,168 @@
+{
+  "colors": {
+    "green": "#0E7C66",
+    "dark": "#095B4B",
+    "amber": "#F59E0B",
+    "white": "#FFFFFF",
+    "black": "#000000"
+  },
+  "typography": {
+    "wordmark": "Segoe UI Bold",
+    "descriptor": "Segoe UI Regular",
+    "uiRecommendation": "System UI; Inter if bundled"
+  },
+  "assets": [
+    {
+      "name": "app-icon",
+      "svg": "svg/app-icon.svg",
+      "png": "png/app-icon.png",
+      "width": 1024,
+      "height": 1024,
+      "transparent": false
+    },
+    {
+      "name": "symbol-color",
+      "svg": "svg/symbol-color.svg",
+      "png": "png/symbol-color.png",
+      "width": 1024,
+      "height": 1024,
+      "transparent": true
+    },
+    {
+      "name": "logo-horizontal-color",
+      "svg": "svg/logo-horizontal-color.svg",
+      "png": "png/logo-horizontal-color.png",
+      "width": 2048,
+      "height": 650,
+      "transparent": true
+    },
+    {
+      "name": "logo-stacked-color",
+      "svg": "svg/logo-stacked-color.svg",
+      "png": "png/logo-stacked-color.png",
+      "width": 2048,
+      "height": 2048,
+      "transparent": true
+    },
+    {
+      "name": "logo-descriptor-color",
+      "svg": "svg/logo-descriptor-color.svg",
+      "png": "png/logo-descriptor-color.png",
+      "width": 2048,
+      "height": 748,
+      "transparent": true
+    },
+    {
+      "name": "symbol-on-dark",
+      "svg": "svg/symbol-on-dark.svg",
+      "png": "png/symbol-on-dark.png",
+      "width": 1024,
+      "height": 1024,
+      "transparent": true
+    },
+    {
+      "name": "logo-horizontal-on-dark",
+      "svg": "svg/logo-horizontal-on-dark.svg",
+      "png": "png/logo-horizontal-on-dark.png",
+      "width": 2048,
+      "height": 650,
+      "transparent": true
+    },
+    {
+      "name": "logo-stacked-on-dark",
+      "svg": "svg/logo-stacked-on-dark.svg",
+      "png": "png/logo-stacked-on-dark.png",
+      "width": 2048,
+      "height": 2048,
+      "transparent": true
+    },
+    {
+      "name": "logo-descriptor-on-dark",
+      "svg": "svg/logo-descriptor-on-dark.svg",
+      "png": "png/logo-descriptor-on-dark.png",
+      "width": 2048,
+      "height": 748,
+      "transparent": true
+    },
+    {
+      "name": "symbol-black",
+      "svg": "svg/symbol-black.svg",
+      "png": "png/symbol-black.png",
+      "width": 1024,
+      "height": 1024,
+      "transparent": true
+    },
+    {
+      "name": "logo-horizontal-black",
+      "svg": "svg/logo-horizontal-black.svg",
+      "png": "png/logo-horizontal-black.png",
+      "width": 2048,
+      "height": 650,
+      "transparent": true
+    },
+    {
+      "name": "logo-stacked-black",
+      "svg": "svg/logo-stacked-black.svg",
+      "png": "png/logo-stacked-black.png",
+      "width": 2048,
+      "height": 2048,
+      "transparent": true
+    },
+    {
+      "name": "logo-descriptor-black",
+      "svg": "svg/logo-descriptor-black.svg",
+      "png": "png/logo-descriptor-black.png",
+      "width": 2048,
+      "height": 748,
+      "transparent": true
+    },
+    {
+      "name": "symbol-white",
+      "svg": "svg/symbol-white.svg",
+      "png": "png/symbol-white.png",
+      "width": 1024,
+      "height": 1024,
+      "transparent": true
+    },
+    {
+      "name": "logo-horizontal-white",
+      "svg": "svg/logo-horizontal-white.svg",
+      "png": "png/logo-horizontal-white.png",
+      "width": 2048,
+      "height": 650,
+      "transparent": true
+    },
+    {
+      "name": "logo-stacked-white",
+      "svg": "svg/logo-stacked-white.svg",
+      "png": "png/logo-stacked-white.png",
+      "width": 2048,
+      "height": 2048,
+      "transparent": true
+    },
+    {
+      "name": "logo-descriptor-white",
+      "svg": "svg/logo-descriptor-white.svg",
+      "png": "png/logo-descriptor-white.png",
+      "width": 2048,
+      "height": 748,
+      "transparent": true
+    },
+    {
+      "name": "logo-horizontal-light",
+      "svg": "svg/logo-horizontal-light.svg",
+      "png": "png/logo-horizontal-light.png",
+      "width": 2048,
+      "height": 650,
+      "transparent": false
+    },
+    {
+      "name": "logo-horizontal-dark",
+      "svg": "svg/logo-horizontal-dark.svg",
+      "png": "png/logo-horizontal-dark.png",
+      "width": 2048,
+      "height": 650,
+      "transparent": false
+    }
+  ]
+}
