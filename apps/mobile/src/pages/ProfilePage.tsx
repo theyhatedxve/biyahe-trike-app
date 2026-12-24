@@ -7,6 +7,7 @@ import type { Discount, User } from '@biyahe/shared';
 import { Screen } from '../components/Screen';
 import { StatusBadge } from '../components/Badges';
 import { Button, Choice, Field, Notice } from '../components/Controls';
+import { AppUpdateSection } from '../components/AppUpdateSection';
 import { DeleteAccountSection } from '../components/DeleteAccountSection';
 import { AvatarPreview, ProfileAvatarPicker } from '../components/ProfileAvatarPicker';
 import { api } from '../data/api';
@@ -182,6 +183,8 @@ export default function ProfilePage() {
       )}
 
       <Button title="Save changes" loading={save.isPending} onPress={() => save.mutate(undefined)} />
+
+      <AppUpdateSection />
 
       <Pressable
         accessibilityRole="button"

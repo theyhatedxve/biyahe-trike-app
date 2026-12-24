@@ -22,7 +22,12 @@
         "foregroundImage": "../../assets/biyahe/png/app-icon.png",
         "backgroundColor": "#095B4B"
       },
-      "permissions": ["ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION"]
+      "permissions": [
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.REQUEST_INSTALL_PACKAGES"
+      ]
     },
     "ios": {
       "bundleIdentifier": "com.biyahe.trike",
@@ -34,6 +39,16 @@
       "bundler": "metro",
       "output": "single",
       "favicon": "../../assets/biyahe/png/app-icon.png"
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "a1e9ed39-d3b2-4df5-9b63-8ce5a91197a6"
+      }
     }
   }
 }
