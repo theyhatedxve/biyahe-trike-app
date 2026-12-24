@@ -7,7 +7,7 @@ export const pool = new pg.Pool({
     env.DATABASE_SSL === 'true'
       ? env.DATABASE_CA
         ? { rejectUnauthorized: true, ca: env.DATABASE_CA }
-        : { rejectUnauthorized: env.NODE_ENV === 'production' }
+        : { rejectUnauthorized: false }
       : false,
   max: 10,
   connectionTimeoutMillis: 5000,
